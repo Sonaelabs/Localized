@@ -16,7 +16,7 @@ Pin to an exact revision. Never track `main`.
 
 ```swift
 .package(
-    url: "https://github.com/sonaelabs/markup.git",
+    url: "https://github.com/sonaelabs/localized.git",
     revision: "<commit-sha>"
 )
 ```
