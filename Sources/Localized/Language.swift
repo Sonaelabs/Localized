@@ -5,5 +5,4 @@
 
 public struct Language: Sendable {
 
-	
 }

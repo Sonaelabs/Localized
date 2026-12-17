@@ -1,17 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Cancel" : {
-      "comment" : "Key is the English text; no explicit en localization.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abbrechen"
-          }
-        }
-      }
-    },
     "app.name" : {
       "comment" : "Brand name, identical in every language.",
       "shouldTranslate" : false
@@ -174,6 +163,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New booking"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "comment" : "Key is the English text; no explicit en localization.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
           }
         }
       }
@@ -375,108 +375,6 @@
                       "value" : "%arg sessions"
                     }
                   }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "session.duration" : {
-      "comment" : "Decimal plural. en/de: %.1f always shows a fraction digit, so 'one' is never selected. fr: 1.5 selects 'one'.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%.1f Stunde"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%.1f Stunden"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%.1f hour"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%.1f hours"
-                }
-              }
-            }
-          }
-        },
-        "fr" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%.1f heure"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%.1f heures"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "settings.open" : {
-      "comment" : "Device variations with a nested plural; a server resolves 'other'.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "device" : {
-              "iphone" : {
-                "variations" : {
-                  "plural" : {
-                    "one" : {
-                      "stringUnit" : {
-                        "state" : "translated",
-                        "value" : "Tap %lld item"
-                      }
-                    },
-                    "other" : {
-                      "stringUnit" : {
-                        "state" : "translated",
-                        "value" : "Tap %lld items"
-                      }
-                    }
-                  }
-                }
-              },
-              "mac" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Click to open settings"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Open settings"
                 }
               }
             }
