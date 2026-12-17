@@ -2,23 +2,23 @@
 import PackageDescription
 
 let package = Package(
-    name: "Localized",
+	name: "Localized",
 
 	platforms: [
 		.macOS(.v26),
 	],
 
-    products: [
-        .library(
+	products: [
+		.library(
 			name: "Localized",
 			targets: [
 				"Localized",
 			],
 		),
-    ],
+	],
 
-    targets: [
-        .target(
+	targets: [
+		.target(
 			name: "Localized",
 		),
 
@@ -31,5 +31,5 @@ let package = Package(
 				.copy("Resources"),
 			],
 		),
-    ],
+	],
 )
