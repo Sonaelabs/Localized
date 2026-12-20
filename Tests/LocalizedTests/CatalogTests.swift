@@ -128,6 +128,24 @@ struct CatalogRejectionTests {
 		#expect(localization.plainTemplate?.segments == [.literal("x")])
 	}
 
+	@Test func decodesNamedPlural() throws {
+		let localization = #"{ "variations": { "plural": { "one": { "stringUnit": { "state": "translated", "value": "%(count)lld video" } }, "other": { "stringUnit": { "state": "translated", "value": "%(count)lld videos" } } } } }"#
+		let catalog = try decode(localization: localization)
+		let templates = try #require(catalog.strings["k"]?.localizations?["en"]?.pluralTemplates)
+
+		#expect(templates[.one]?.segments == [.integer(position: nil, name: "count"), .literal(" video")])
+		#expect(templates[.other]?.segments == [.integer(position: nil, name: "count"), .literal(" videos")])
+	}
+
+	@Test func decodesNamedPlaceholderWithSubstitution() throws {
+		let localization = #"{ "stringUnit": { "state": "translated", "value": "%1$(studio)@: %2$#@rooms@" }, "substitutions": { "rooms": { "argNum": 2, "formatSpecifier": "lld", "variations": { "plural": { "other": { "stringUnit": { "state": "translated", "value": "%arg rooms" } } } } } } }"#
+		let catalog = try decode(localization: localization)
+		let substituted = try #require(catalog.strings["k"]?.localizations?["en"]?.substitutedTemplate)
+
+		#expect(substituted.template.segments == [.string(position: 1, name: "studio"), .literal(": "), .substitution(name: "rooms", position: 2)])
+		#expect(substituted.substitutions["rooms"]?.argNum == 2)
+	}
+
 	@Test func keyWithoutComment() throws {
 		let catalog = try decode(localization: Self.unit)
 		let entry = try #require(catalog.strings["k"])
@@ -175,6 +193,22 @@ struct CatalogRejectionTests {
 		} catch {
 			Issue.record("Unexpected error: \(error)")
 		}
+	}
+}
+
+// MARK: - Xcode output
+
+/// A catalog written by Xcode 27.3 (version "1.3"), to catch changes in what Xcode writes.
+struct XcodeCatalogTests {
+
+	@Test func decodesNamedPositionalPlaceholders() throws {
+		let data = try Fixture.data(for: "Xcode")
+		let catalog = try JSONDecoder().decode(Catalog.self, from: data)
+		let english = try #require(catalog.strings["test.foo"]?.localizations?["en"])
+		let template = try #require(english.plainTemplate)
+
+		#expect(catalog.sourceLanguage == "en")
+		#expect(template.segments == [.literal("Compare "), .string(position: 1, name: "foo"), .literal(" with "), .string(position: 2, name: "bar")])
 	}
 }
 

@@ -43,6 +43,11 @@ struct TemplateTests {
 		("%(count)lld videos", [.integer(position: nil, name: "count"), .literal(" videos")]),
 		("%1$(friendsPosts)lld - %2$(curatedPosts)lld", [.integer(position: 1, name: "friendsPosts"), .literal(" - "), .integer(position: 2, name: "curatedPosts")]),
 		("%2$(room)@ for %1$(_title)@", [.string(position: 2, name: "room"), .literal(" for "), .string(position: 1, name: "_title")]),
+		("Hi %(firstName2)@!", [.literal("Hi "), .string(position: nil, name: "firstName2"), .literal("!")]),
+		("%(first)@%(second)@", [.string(position: nil, name: "first"), .string(position: nil, name: "second")]),
+		("%(percent)lld%% off", [.integer(position: nil, name: "percent"), .literal("% off")]),
+		("%(name)@ and %@", [.string(position: nil, name: "name"), .literal(" and "), .string(position: nil)]),
+		("%(count)lld in %#@rooms@", [.integer(position: nil, name: "count"), .literal(" in "), .substitution(name: "rooms", position: nil)]),
 	] as [(String, [Template.Segment])])
 	func parses(text: String, segments: [Template.Segment]) throws {
 		let template = try parse(text)
@@ -77,6 +82,7 @@ struct TemplateTests {
 		"%0$@",
 		"%1$",
 		"%1$d",
+		"%(name)",
 		"%(name)d",
 		"%(name)#@rooms@",
 	])
@@ -97,6 +103,20 @@ struct TemplateTests {
 		let message = failure(text)
 
 		#expect(message?.contains("Malformed placeholder name at offset 0") == true, "\(text): \(message ?? "no error")")
+	}
+
+	@Test("Reports the offset of a malformed placeholder name")
+	func nameOffset() {
+		let message = failure("Remove %(1st)@")
+
+		#expect(message?.contains("Malformed placeholder name at offset 7") == true, "\(message ?? "no error")")
+	}
+
+	@Test("Named and unnamed placeholders are different segments")
+	func namedSegmentsDiffer() {
+		#expect(Template.Segment.string(position: 1, name: "foo") != .string(position: 1))
+		#expect(Template.Segment.string(position: 1, name: "foo") != .string(position: 1, name: "bar"))
+		#expect(Template.Segment.string(position: nil, name: "count") != .integer(position: nil, name: "count"))
 	}
 
 	@Test("Rejects mixing positional and sequential named arguments")

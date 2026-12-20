@@ -1,0 +1,17 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "test.foo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare %1$(foo)@ with %2$(bar)@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.3"
+}
