@@ -39,6 +39,10 @@ struct TemplateTests {
 		("%#@sessions@ in %#@rooms@", [.substitution(name: "sessions", position: nil), .literal(" in "), .substitution(name: "rooms", position: nil)]),
 		("%1$#@sessions@", [.substitution(name: "sessions", position: 1)]),
 		("%arg rooms", [.argument, .literal(" rooms")]),
+		("Remove %(name)@", [.literal("Remove "), .string(position: nil, name: "name")]),
+		("%(count)lld videos", [.integer(position: nil, name: "count"), .literal(" videos")]),
+		("%1$(friendsPosts)lld - %2$(curatedPosts)lld", [.integer(position: 1, name: "friendsPosts"), .literal(" - "), .integer(position: 2, name: "curatedPosts")]),
+		("%2$(room)@ for %1$(_title)@", [.string(position: 2, name: "room"), .literal(" for "), .string(position: 1, name: "_title")]),
 	] as [(String, [Template.Segment])])
 	func parses(text: String, segments: [Template.Segment]) throws {
 		let template = try parse(text)
@@ -73,11 +77,33 @@ struct TemplateTests {
 		"%0$@",
 		"%1$",
 		"%1$d",
+		"%(name)d",
+		"%(name)#@rooms@",
 	])
 	func rejectsUnsupported(text: String) {
 		let message = failure(text)
 
 		#expect(message?.contains("Malformed placeholder") == true, "\(text): \(message ?? "no error")")
+	}
+
+	@Test("Rejects invalid placeholder names", arguments: [
+		"%()@",
+		"%(name@",
+		"%(1st)@",
+		"%(first name)@",
+		"%(näme)@",
+	])
+	func rejectsName(text: String) {
+		let message = failure(text)
+
+		#expect(message?.contains("Malformed placeholder name at offset 0") == true, "\(text): \(message ?? "no error")")
+	}
+
+	@Test("Rejects mixing positional and sequential named arguments")
+	func rejectsMixedNamed() {
+		let message = failure("%1$(room)@ and %(title)@")
+
+		#expect(message?.contains("can't be mixed") == true, "\(message ?? "no error")")
 	}
 
 	@Test("Rejects unterminated or empty substitutions", arguments: ["%#@open", "%#@@"])

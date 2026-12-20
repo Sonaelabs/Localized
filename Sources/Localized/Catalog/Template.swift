@@ -14,8 +14,13 @@
 /// | `%lld`       | An integer, formatted per locale; drives plural selection    |
 /// | `%n$@`       | Positional string (1-based)                                  |
 /// | `%n$lld`     | Positional integer (1-based)                                 |
+/// | `%(name)@`   | Named string, also positional: `%n$(name)@`                  |
+/// | `%(name)lld` | Named integer, also positional: `%n$(name)lld`               |
 /// | `%#@name@`   | A named substitution, also positional: `%n$#@name@`          |
 /// | `%arg`       | The substituted integer inside a substitution variant        |
+///
+/// Placeholder names follow Xcode 26's syntax for generated symbols. They only
+/// label arguments for code generation; arguments are still matched by position.
 ///
 /// Numbers that don't drive plurals, dates, currency and lists are formatted
 /// by the caller and passed as strings.
@@ -27,8 +32,8 @@ package struct Template: Decodable, Hashable, Sendable {
 
 	package enum Segment: Hashable, Sendable {
 		case literal(String)
-		case string(position: Int?)
-		case integer(position: Int?)
+		case string(position: Int?, name: String? = nil)
+		case integer(position: Int?, name: String? = nil)
 		case substitution(name: String, position: Int?)
 		case argument
 	}
@@ -100,10 +105,25 @@ package struct Template: Decodable, Hashable, Sendable {
 				index = digitsStart
 			}
 
+			// Optional name: %(name)… or %n$(name)…
+			var name: String? = nil
+			if Self.matches("(", in: characters, at: index) {
+				let nameStart = index + 1
+				var nameEnd = nameStart
+				while nameEnd < characters.count, characters[nameEnd] != ")" {
+					nameEnd += 1
+				}
+				guard nameEnd < characters.count, Self.isName(characters[nameStart..<nameEnd]) else {
+					throw corrupted("Malformed placeholder name at offset \(start)")
+				}
+				name = String(characters[nameStart..<nameEnd])
+				index = nameEnd + 1
+			}
+
 			// %@
 			if Self.matches("@", in: characters, at: index) {
 				flushLiteral()
-				segments.append(.string(position: position))
+				segments.append(.string(position: position, name: name))
 				index += 1
 				continue
 			}
@@ -111,13 +131,13 @@ package struct Template: Decodable, Hashable, Sendable {
 			// %lld
 			if Self.matches("lld", in: characters, at: index) {
 				flushLiteral()
-				segments.append(.integer(position: position))
+				segments.append(.integer(position: position, name: name))
 				index += 3
 				continue
 			}
 
-			// %#@name@
-			if Self.matches("#@", in: characters, at: index) {
+			// %#@name@ (already named, so `%(name)#@…@` is rejected)
+			if name == nil, Self.matches("#@", in: characters, at: index) {
 				index += 2
 				let nameStart = index
 				while index < characters.count, characters[index] != "@" {
@@ -143,7 +163,7 @@ package struct Template: Decodable, Hashable, Sendable {
 		var positions: [Int?] = []
 		for segment in segments {
 			switch segment {
-				case .string(let position), .integer(let position), .substitution(_, let position):
+				case .string(let position, _), .integer(let position, _), .substitution(_, let position):
 					positions.append(position)
 				case .literal, .argument:
 					break
@@ -160,6 +180,14 @@ package struct Template: Decodable, Hashable, Sendable {
 	/// Whether `characters` contains `token` starting at `index`.
 	private static func matches(_ token: String, in characters: [Character], at index: Int) -> Bool {
 		characters[index...].starts(with: token)
+	}
+
+	/// Whether `name` is a valid placeholder name: ASCII letters, digits and `_`, not starting with a digit.
+	private static func isName(_ name: ArraySlice<Character>) -> Bool {
+		guard let first = name.first, first.isASCII, first.isLetter || first == "_" else {
+			return false
+		}
+		return name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
 	}
 
 	/// Reads ASCII digits, advancing `index`; `nil` if there are none.
