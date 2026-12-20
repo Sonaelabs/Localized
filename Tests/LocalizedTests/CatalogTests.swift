@@ -101,6 +101,12 @@ struct CatalogTests {
 		#expect(entry.localizations?["en"] == nil)
 		#expect(entry.localizations?["de"] != nil)
 	}
+
+	@Test func decodesComment() throws {
+		let entry = try #require(Self.catalog.strings["login.title"])
+
+		#expect(entry.comment == "Plain string in every language.")
+	}
 }
 
 // MARK: - Rejection
@@ -120,6 +126,13 @@ struct CatalogRejectionTests {
 		let localization = try #require(catalog.strings["k"]?.localizations?["en"])
 
 		#expect(localization.plainTemplate?.segments == [.literal("x")])
+	}
+
+	@Test func keyWithoutComment() throws {
+		let catalog = try decode(localization: Self.unit)
+		let entry = try #require(catalog.strings["k"])
+
+		#expect(entry.comment == nil)
 	}
 
 	@Test("Rejects invalid localizations", arguments: [

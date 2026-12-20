@@ -6,7 +6,7 @@
 extension Catalog {
 
 	/// One key in one language. Exactly one of three shapes.
-	enum Localization: Decodable, Sendable {
+	package enum Localization: Decodable, Sendable {
 
 		/// A single template.
 		case plain(Template)
@@ -23,7 +23,7 @@ extension Catalog {
 			case substitutions
 		}
 
-		init(from decoder: any Decoder) throws {
+		package init(from decoder: any Decoder) throws {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			let template = try container.decodeIfPresent(Template.self, forKey: .stringUnit)
 			let variations = try container.decodeIfPresent(Variations.self, forKey: .variations)

@@ -4,7 +4,7 @@
 //
 
 /// A struct representing a string catalog file.
-struct Catalog: Decodable, Sendable {
+package struct Catalog: Decodable, Sendable {
 
 	private enum CodingKeys: String, CodingKey {
 		case sourceLanguage
@@ -13,19 +13,23 @@ struct Catalog: Decodable, Sendable {
 	}
 
 	/// A localized entry in a string catalog.
-	struct Entry: Decodable, Sendable {
-		typealias Localizations = [String: Localization]
-		let localizations: Localizations?
+	package struct Entry: Decodable, Sendable {
+		package typealias Localizations = [String: Localization]
+
+		/// Context for translators, e.g. what each placeholder contains.
+		package let comment: String?
+
+		package let localizations: Localizations?
 	}
 
 	// MARK: -
 
 	static let supportedVersions: Set<String> = ["1.0"]
 
-	let sourceLanguage: String
-	let strings: [String: Entry]
+	package let sourceLanguage: String
+	package let strings: [String: Entry]
 
-	init(from decoder: any Decoder) throws {
+	package init(from decoder: any Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		let version = try container.decode(String.self, forKey: .version)
 

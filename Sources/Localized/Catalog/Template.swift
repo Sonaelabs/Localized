@@ -9,25 +9,33 @@
 ///
 /// | Syntax       | Meaning                                                      |
 /// |--------------|--------------------------------------------------------------|
+/// | `%%`         | A literal `%`                                                |
 /// | `%@`         | A string, inserted as is                                     |
 /// | `%lld`       | An integer, formatted per locale; drives plural selection    |
 /// | `%n$@`       | Positional string (1-based)                                  |
 /// | `%n$lld`     | Positional integer (1-based)                                 |
-/// | `%%`         | A literal `%`                                                |
 /// | `%#@name@`   | A named substitution, also positional: `%n$#@name@`          |
 /// | `%arg`       | The substituted integer inside a substitution variant        |
 ///
 /// Numbers that don't drive plurals, dates, currency and lists are formatted
 /// by the caller and passed as strings.
-struct Template: Decodable, Hashable, Sendable {
+package struct Template: Decodable, Hashable, Sendable {
 
 	private enum CodingKeys: String, CodingKey {
 		case value
 	}
 
-	let segments: [Segment]
+	package enum Segment: Hashable, Sendable {
+		case literal(String)
+		case string(position: Int?)
+		case integer(position: Int?)
+		case substitution(name: String, position: Int?)
+		case argument
+	}
 
-	init(from decoder: any Decoder) throws {
+	package let segments: [Segment]
+
+	package init(from decoder: any Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		let text = try container.decode(String.self, forKey: .value)
 		let characters = Array(text)
@@ -162,28 +170,5 @@ struct Template: Decodable, Hashable, Sendable {
 			index += 1
 		}
 		return value
-	}
-}
-
-// MARK: -
-
-extension Template {
-
-	enum Segment: Hashable, Sendable {
-
-		/// Literal text; `%%` is already unescaped to `%`.
-		case literal(String)
-
-		/// `%@` or `%n$@`: a string, inserted as is.
-		case string(position: Int?)
-
-		/// `%lld` or `%n$lld`: an integer, formatted per locale and usable for plural selection.
-		case integer(position: Int?)
-
-		/// `%#@name@` or `%n$#@name@`: a named substitution.
-		case substitution(name: String, position: Int?)
-
-		/// `%arg`: the substituted integer inside a substitution variant.
-		case argument
 	}
 }

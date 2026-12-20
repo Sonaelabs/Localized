@@ -5,8 +5,8 @@
 
 extension Catalog {
 
-	struct Substitution: Decodable, Sendable {
-		typealias Templates = [Plural: Template]
+	package struct Substitution: Decodable, Sendable {
+		package typealias Templates = [Plural: Template]
 
 		private enum CodingKeys: String, CodingKey {
 			case argNum
@@ -14,10 +14,10 @@ extension Catalog {
 			case variations
 		}
 
-		let argNum: Int
-		let templates: Templates
+		package let argNum: Int
+		package let templates: Templates
 
-		init(from decoder: any Decoder) throws {
+		package init(from decoder: any Decoder) throws {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 
 			let argNum = try container.decode(Int.self, forKey: .argNum)
