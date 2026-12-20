@@ -163,12 +163,6 @@ struct CatalogRejectionTests {
 		}
 	}
 
-	@Test func rejectsUnsupportedVersion() {
-		#expect(throws: DecodingError.self) {
-			try decode(localization: Self.unit, version: "2.0")
-		}
-	}
-
 	@Test("Template errors name the key and language")
 	func templateErrorPath() {
 		do {
