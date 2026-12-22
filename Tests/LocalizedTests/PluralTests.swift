@@ -11,7 +11,8 @@ struct PluralTests {
 
 	/// The rule Localized uses for an identifier.
 	private func rule(_ identifier: String) -> Plural.Rule {
-		Plural.Rule(for: Locale.Language(identifier: identifier))
+		let language = Locale.Language(identifier: identifier)
+		return .init(for: language)
 	}
 
 	/// The categories a rule selects for numbers that tell rules apart.
@@ -73,7 +74,11 @@ struct PluralTests {
 		#expect(categories(identifier) == categories(language))
 	}
 
-	@Test("Identifiers are matched regardless of case and separator", arguments: ["DE-at", "de_AT", "de-at"])
+	@Test("Identifiers are matched regardless of case and separator", arguments: [
+		"DE-at",
+		"de_AT",
+		"de-at",
+	])
 	func spelling(identifier: String) {
 		#expect(categories(identifier) == categories("de"))
 	}
@@ -85,7 +90,11 @@ struct PluralTests {
 
 	// MARK: Counts
 
-	@Test("Negative counts select like their absolute value", arguments: ["en", "pl", "ru"])
+	@Test("Negative counts select like their absolute value", arguments: [
+		"en",
+		"pl",
+		"ru",
+	])
 	func negative(identifier: String) {
 		let rule = self.rule(identifier)
 
