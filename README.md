@@ -21,6 +21,51 @@ Pin to an exact revision. Never track `main`.
 )
 ```
 
+## Plural rules
+
+Localized selects plural variants with CLDR's cardinal plural rules, for integers only. Fractions never select a variant: format them with Foundation and pass them as strings.
+
+| File | Contents |
+|---|---|
+| `Sources/Localized/Plural.swift` | The rules as closures, and the lookup from a language to its rule |
+| `Tests/LocalizedTests/Resources/plurals.json` | CLDR's rules and samples, used by the tests only |
+| `Tests/LocalizedTests/Support/CLDR.swift` | Reads `plurals.json` and its `@integer` samples |
+| `Tests/LocalizedTests/PluralTests.swift` | Checks every rule against CLDR |
+
+The current data is CLDR 49 (cldr-json tag `49.0.0`).
+
+### How the rules are organized
+
+- **One closure per distinct integer rule.** Locales whose rules select the same category for every integer share one rule, even where CLDR writes the conditions differently (they often differ only for decimals).
+- **Names** describe what the members share: the categories when that's unambiguous (`onlyOther`, `oneOther`, `oneTwoOther`), a language family (`eastSlavic`, `serboCroatian`, `romanceOne`), or a representative language (`hindi`, `polish`). The doc comment of each rule lists all its locales.
+- **`rules`** maps every CLDR language code to its rule, in the order of `plurals.json`.
+- **`exceptions`** holds locales whose rule differs from their language's. Currently only `pt-PT`. CLDR's plural-specific parent locales are empty, so other regions use their language's rule (`pt-AO` → `pt`).
+- **`Plural.Rule.rule(for:)`** returns `nil` for languages CLDR has no rule for. The caller decides the fallback; selecting `.other` matches ICU and Apple's behaviour.
+
+### Updating CLDR
+
+1. Download `plurals.json` for the new release:
+
+   ```sh
+   curl -o Tests/LocalizedTests/Resources/plurals.json \
+     https://raw.githubusercontent.com/unicode-org/cldr-json/<tag>/cldr-json/cldr-core/supplemental/plurals.json
+   ```
+
+2. Update the version in three places: the `version` test in `PluralTests.swift`, the comment above the rules in `Plural.swift`, and this README.
+3. Check `cldr-core/supplemental/parentLocales.json` of the same release: if its `plurals` block is no longer empty, the listed locales need entries in `exceptions`.
+4. Run the tests. `PluralTests` reports what changed:
+   - **A sample selects the wrong category:** a rule changed. Fix the closure, or split the group if only some of its locales changed.
+   - **A locale has no rule:** CLDR added a language. Add it to `rules`, with an existing rule or a new one.
+   - **`available` fails while `samples` passes:** the lookup, not a rule, disagrees with CLDR for one of Foundation's identifiers.
+5. Update `NOTICE.md` if the license text or the source changed.
+6. Commit the data and the code together, with the CLDR version in the message. The diff of `plurals.json` shows what CLDR changed, and the diff of `Plural.swift` shows the response.
+
+If a supported language gains or loses a category, check the plural variants in the apps' string catalogs.
+
+## Third-party notices
+
+Localized includes data from the Unicode CLDR project. See [NOTICE.md](NOTICE.md) for sources and license terms.
+
 ## License
 
 [MIT](LICENSE) — you're free to use, copy, and modify this.
