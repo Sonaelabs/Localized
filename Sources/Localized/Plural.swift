@@ -3,31 +3,37 @@
 // Released under the MIT License.
 //
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
+import Foundation
+#endif
+
 /// A CLDR plural category.
-public enum Plural: String, CaseIterable, Decodable, CodingKeyRepresentable, Sendable {
+package enum Plural: String, CaseIterable, Decodable, CodingKeyRepresentable, Sendable {
+
 	case zero
 	case one
 	case two
 	case few
 	case many
 	case other
-}
-
-// MARK: -
-
-extension Plural {
 
 	/// Selects the plural category for an integer.
-	public struct Rule: Sendable {
+	struct Rule: Sendable {
 
 		private let select: @Sendable (Int) -> Plural
 
-		public init(_ select: @escaping @Sendable (Int) -> Plural) {
+		private init(_ select: @escaping @Sendable (Int) -> Plural) {
 			self.select = select
 		}
 
+		init(for language: Locale.Language) {
+			self = Self.exceptions[language] ?? language.languageCode.flatMap { Self.rules[$0] } ?? .onlyOther
+		}
+
 		/// CLDR rules use the absolute value: -1 selects like 1.
-		public func category(for count: Int) -> Plural {
+		func category(for count: Int) -> Plural {
 			let magnitude = Int(clamping: count.magnitude)
 			return select(magnitude)
 		}
@@ -38,9 +44,26 @@ extension Plural {
 
 extension Plural.Rule {
 
-	/// English, German, Dutch, Swedish, Italian…
-	public static let oneOther = Self { $0 == 1 ? .one : .other }
+	private static let onlyOther = Self {
+		_ in .other
+	}
 
-	/// Japanese, Chinese, Korean…
-	public static let onlyOther = Self { _ in .other }
+	private static let oneOther = Self {
+		$0 == 1 ? .one : .other
+	}
+}
+
+// MARK: -
+
+extension Plural.Rule {
+
+	private static let exceptions: [Locale.Language: Plural.Rule] = [
+		.init(identifier: "pt-PT"): .oneOther,
+	]
+
+	private static let rules: [Locale.LanguageCode: Plural.Rule] = [
+		"de": .oneOther,
+		"en": .oneOther,
+		"ja": .onlyOther,
+	]
 }
