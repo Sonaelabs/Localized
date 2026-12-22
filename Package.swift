@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-	name: "Localized",
+	name: "localized",
 
 	platforms: [
 		.macOS(.v26),
