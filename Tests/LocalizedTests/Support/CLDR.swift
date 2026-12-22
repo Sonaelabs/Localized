@@ -34,6 +34,23 @@ enum CLDR {
 		}
 		.sorted { $0.identifier < $1.identifier }
 
+	/// The CLDR locale whose rule applies to `language`: its region's or script's own entry
+	/// (`pt-PT`, `kok-Latn`), else its language's (`de` for `de-AT`), else `nil`.
+	static func locale(for language: Foundation.Locale.Language) -> Locale? {
+		guard let code = language.languageCode?.identifier else {
+			return nil
+		}
+		if let region = language.region?.identifier, let locale = byIdentifier["\(code)-\(region)"] {
+			return locale
+		}
+		if let script = language.script?.identifier, let locale = byIdentifier["\(code)-\(script)"] {
+			return locale
+		}
+		return byIdentifier[code]
+	}
+
+	private static let byIdentifier = Dictionary(uniqueKeysWithValues: locales.map { ($0.identifier, $0) })
+
 	// MARK: File
 
 	private struct File: Decodable {

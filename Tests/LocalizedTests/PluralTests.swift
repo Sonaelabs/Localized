@@ -9,16 +9,25 @@ import Testing
 
 struct PluralTests {
 
-	/// The rule Localized uses for an identifier.
-	private func rule(_ identifier: String) -> Plural.Rule {
-		let language = Locale.Language(identifier: identifier)
-		return .init(for: language)
+	/// The rule Localized has for an identifier, if any.
+	private func rule(_ identifier: String) -> Plural.Rule? {
+		.rule(for: Locale.Language(identifier: identifier))
 	}
 
 	/// The categories a rule selects for numbers that tell rules apart.
-	private func categories(_ identifier: String) -> [Plural] {
-		let rule = self.rule(identifier)
+	private func categories(_ identifier: String) throws -> [Plural] {
+		let rule = try #require(self.rule(identifier), "No rule for '\(identifier)'")
 		return [0, 1, 2, 3, 5, 11, 12, 21, 22, 101, 111, 1_000_000].map(rule.category(for:))
+	}
+
+	/// The samples of `locale` that `rule` doesn't select correctly, e.g. "2 → other, expected few".
+	private func mismatches(of rule: Plural.Rule, with locale: CLDR.Locale) -> [String] {
+		Plural.allCases.flatMap { category in
+			(locale.samples[category] ?? []).compactMap { count in
+				let selected = rule.category(for: count)
+				return selected == category ? nil : "\(count) → \(selected), expected \(category)"
+			}
+		}
 	}
 
 	// MARK: CLDR
@@ -26,23 +35,33 @@ struct PluralTests {
 	@Test("The plural rules are checked against CLDR 49")
 	func version() {
 		#expect(CLDR.version == "49", "plurals.json was updated: check the rules and update the version here")
+
+		let all = Locale.availableIdentifiers
+		print("->", all)
 	}
 
-	@Test("Every CLDR locale selects the categories of its samples", arguments: CLDR.locales)
-	func samples(locale: CLDR.Locale) {
-		let rule = self.rule(locale.identifier)
-		var mismatches: [String] = []
-
-		for category in Plural.allCases {
-			for count in locale.samples[category] ?? [] {
-				let selected = rule.category(for: count)
-				if selected != category {
-					mismatches.append("\(count) → \(selected), expected \(category)")
-				}
-			}
-		}
+	@Test("Every CLDR locale has a rule that selects the categories of its samples", arguments: CLDR.locales)
+	func samples(locale: CLDR.Locale) throws {
+		let rule = try #require(self.rule(locale.identifier), "No rule for '\(locale.identifier)'")
+		let mismatches = mismatches(of: rule, with: locale)
 
 		#expect(mismatches.isEmpty, "\(locale.identifier): \(mismatches.prefix(8).joined(separator: "; "))")
+	}
+
+	@Test("Foundation's locales resolve like CLDR", arguments: Locale.availableIdentifiers.sorted())
+	func available(identifier: String) throws {
+		let language = Locale.Language(identifier: identifier)
+		let rule = Plural.Rule.rule(for: language)
+
+		guard let expected = CLDR.locale(for: language) else {
+			#expect(rule == nil, "\(identifier): CLDR has no rule, but Localized returns one")
+			return
+		}
+
+		let found = try #require(rule, "\(identifier): CLDR uses '\(expected.identifier)', but Localized has no rule")
+		let mismatches = mismatches(of: found, with: expected)
+
+		#expect(mismatches.isEmpty, "\(identifier) (CLDR '\(expected.identifier)'): \(mismatches.prefix(8).joined(separator: "; "))")
 	}
 
 	// MARK: Lookup
@@ -54,14 +73,17 @@ struct PluralTests {
 		("pt-BR", "pt"),
 		("fr-CA", "fr"),
 	])
-	func regional(identifier: String, language: String) {
-		#expect(categories(identifier) == categories(language))
+	func regional(identifier: String, language: String) throws {
+		#expect(try categories(identifier) == categories(language))
 	}
 
 	@Test("European Portuguese differs from Portuguese at 0")
-	func portugueseEuropean() {
-		#expect(rule("pt").category(for: 0) == .one)
-		#expect(rule("pt-PT").category(for: 0) == .other)
+	func portugueseEuropean() throws {
+		let portuguese = try #require(rule("pt"))
+		let portugueseEuropean = try #require(rule("pt-PT"))
+
+		#expect(portuguese.category(for: 0) == .one)
+		#expect(portugueseEuropean.category(for: 0) == .other)
 	}
 
 	@Test("Scripts don't change the rule", arguments: [
@@ -70,8 +92,8 @@ struct PluralTests {
 		("kok-Latn", "kok"),
 		("sr-Latn", "sr"),
 	])
-	func scripts(identifier: String, language: String) {
-		#expect(categories(identifier) == categories(language))
+	func scripts(identifier: String, language: String) throws {
+		#expect(try categories(identifier) == categories(language))
 	}
 
 	@Test("Identifiers are matched regardless of case and separator", arguments: [
@@ -79,13 +101,21 @@ struct PluralTests {
 		"de_AT",
 		"de-at",
 	])
-	func spelling(identifier: String) {
-		#expect(categories(identifier) == categories("de"))
+	func spelling(identifier: String) throws {
+		#expect(try categories(identifier) == categories("de"))
 	}
 
-	@Test("Unknown languages select other")
-	func unknown() {
-		#expect(categories("xx").allSatisfy { $0 == .other })
+	@Test("Languages CLDR doesn't know have no rule", arguments: [
+		"xx",
+		"qaa",
+	])
+	func unknown(identifier: String) {
+		#expect(rule(identifier) == nil)
+	}
+
+	@Test("Languages CLDR defines as other-only have a rule")
+	func otherOnly() throws {
+		#expect(try categories("ja").allSatisfy { $0 == .other })
 	}
 
 	// MARK: Counts
@@ -95,8 +125,8 @@ struct PluralTests {
 		"pl",
 		"ru",
 	])
-	func negative(identifier: String) {
-		let rule = self.rule(identifier)
+	func negative(identifier: String) throws {
+		let rule = try #require(self.rule(identifier))
 
 		for count in [1, 2, 5, 22, 1_000_000] {
 			#expect(rule.category(for: -count) == rule.category(for: count), "\(identifier): -\(count)")
@@ -104,7 +134,9 @@ struct PluralTests {
 	}
 
 	@Test("Int.min doesn't crash")
-	func minimum() {
-		#expect(rule("en").category(for: .min) == .other)
+	func minimum() throws {
+		let english = try #require(rule("en"))
+
+		#expect(english.category(for: .min) == .other)
 	}
 }
