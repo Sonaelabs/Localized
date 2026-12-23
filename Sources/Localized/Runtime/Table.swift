@@ -3,12 +3,7 @@
 // Released under the MIT License.
 //
 
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-import FoundationInternationalization
-#else
 import Foundation
-#endif
 
 /// One string catalog, loaded from a bundle.
 public struct Table: Sendable {
