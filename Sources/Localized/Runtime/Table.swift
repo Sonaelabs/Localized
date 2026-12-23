@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import Synchronization
 
 /// One string catalog, loaded from a bundle.
 public struct Table: Sendable {
@@ -19,6 +20,9 @@ public struct Table: Sendable {
 	/// Comparing maximal identifiers matches a locale to a catalog language regardless of how either
 	/// is written: "de" and "de-Latn-DE" are the same language.
 	let languages: [String: String]
+
+	/// The result of `preferredLanguages(for:)` per locale identifier.
+	private let cache = Cache()
 
 	public init(name: String, bundle: Bundle) {
 		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
@@ -81,6 +85,20 @@ extension Table {
 	/// `Bundle.preferredLocalizations(from:forPreferences:)` would do this on Apple platforms, but on
 	/// Linux it returns the first available localization regardless of the preference.
 	private func preferredLanguages(for locale: Locale) -> [String] {
+		let identifier = locale.identifier
+
+		if let preferred = cache[identifier] {
+			return preferred
+		}
+
+		let preferred = resolvePreferredLanguages(for: locale)
+		cache[identifier] = preferred
+		return preferred
+	}
+
+	/// Walks the locale's parent chain. Several ICU calls per step, so `preferredLanguages(for:)`
+	/// caches the result.
+	private func resolvePreferredLanguages(for locale: Locale) -> [String] {
 		var preferred: [String] = []
 		var current: Locale.Language? = locale.language
 		var steps = 0
@@ -265,6 +283,39 @@ extension Catalog.Localization {
 				!template.segments.isEmpty
 			case .plural(let templates):
 				templates[.other].map { !$0.segments.isEmpty } ?? false
+		}
+	}
+}
+
+// MARK: - Cache
+
+extension Table {
+
+	/// Preferred catalog languages per locale identifier, shared by every copy of a table.
+	///
+	/// A class, because `Mutex` can't be copied and `Table` is a copyable struct. Lookups are computed
+	/// outside the lock, so two tasks may compute the same entry once each, but never block each other
+	/// on ICU calls.
+	private final class Cache: Sendable {
+
+		/// Entries beyond this aren't stored, so arbitrary locales can't grow the cache without bound.
+		/// Real traffic produces a handful: supported languages times the regions visitors come from.
+		private static let limit = 256
+
+		private let storage = Mutex<[String: [String]]>([:])
+
+		subscript(identifier: String) -> [String]? {
+			get {
+				storage.withLock { $0[identifier] }
+			}
+			set {
+				storage.withLock { entries in
+					guard entries.count < Self.limit || entries[identifier] != nil else {
+						return
+					}
+					entries[identifier] = newValue
+				}
+			}
 		}
 	}
 }

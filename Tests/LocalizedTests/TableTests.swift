@@ -201,6 +201,49 @@ struct TableTests {
 		#expect(regions.localize("language", locale: locale(identifier)) == expected)
 	}
 
+	@Test("Repeated lookups give the same result")
+	func repeated() {
+		let mexican = locale("es-MX")
+
+		for _ in 0..<3 {
+			#expect(regions.localize("language", locale: mexican) == "es-419")
+		}
+	}
+
+	@Test("Concurrent lookups in different locales each get their own languages")
+	func concurrent() async {
+		let expectations = [
+			("es-MX", "es-419"),
+			("es-ES", "es"),
+			("pt-AO", "pt-PT"),
+			("zh-TW", "zh-Hant"),
+			("de-AT", "de"),
+			("en-AU", "en-GB"),
+		]
+		let regions = self.regions
+
+		let mismatches = await withTaskGroup(of: String?.self) { group in
+			for _ in 0..<20 {
+				for (identifier, expected) in expectations {
+					group.addTask {
+						let result = regions.localize("language", locale: Locale(identifier: identifier))
+						return result == expected ? nil : "\(identifier) → \(result), expected \(expected)"
+					}
+				}
+			}
+
+			var mismatches: [String] = []
+			for await mismatch in group {
+				if let mismatch {
+					mismatches.append(mismatch)
+				}
+			}
+			return mismatches
+		}
+
+		#expect(mismatches.isEmpty, "\(mismatches.prefix(5))")
+	}
+
 	@Test("A language the catalog doesn't have uses the source language, not another match")
 	func noMatch() {
 		#expect(regions.localize("language", locale: locale("fr-FR")) == "en")
