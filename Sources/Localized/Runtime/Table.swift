@@ -14,7 +14,11 @@ public struct Table: Sendable {
 	/// The catalog's file name.
 	let name: String
 
-	let languages: [String]
+	/// The catalog's languages by maximal identifier: "es-Latn-419" → "es-419", "zh-Hant-TW" → "zh-Hant".
+	///
+	/// Comparing maximal identifiers matches a locale to a catalog language regardless of how either
+	/// is written: "de" and "de-Latn-DE" are the same language.
+	let languages: [String: String]
 
 	public init(name: String, bundle: Bundle) {
 		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
@@ -30,8 +34,7 @@ public struct Table: Sendable {
 			fatalError("String catalog '\(name).xcstrings' couldn't be loaded: \(error)")
 		}
 
-		let languages = Set(catalog.strings.values.flatMap { $0.localizations?.keys ?? [:].keys })
-		self.languages = languages.sorted()
+		self.languages = Self.languages(of: catalog)
 		self.name = name
 	}
 
@@ -69,15 +72,50 @@ public struct Table: Sendable {
 
 extension Table {
 
+	/// The catalog languages that suit `locale`, best first: the locale itself, then its CLDR parent
+	/// locales up to the root.
+	///
+	/// `es-MX` → es-419, es · `pt-AO` → pt-PT, pt · `en-AU` → en-GB, en · `zh-HK` → zh-Hant · `de-AT` → de.
+	/// A parent chain never leaves its language, so other languages are never returned.
+	///
+	/// `Bundle.preferredLocalizations(from:forPreferences:)` would do this on Apple platforms, but on
+	/// Linux it returns the first available localization regardless of the preference.
 	private func preferredLanguages(for locale: Locale) -> [String] {
-		guard let code = locale.language.languageCode else {
-			return []
+		var preferred: [String] = []
+		var current: Locale.Language? = locale.language
+		var steps = 0
+
+		// The parent of the root is the root again, so the chain is cut there, and after a few steps
+		// in case a parent ever repeats itself.
+		while let language = current, language.languageCode?.identifier != "root", steps < 8 {
+			if let key = languages[language.maximalIdentifier], !preferred.contains(key) {
+				preferred.append(key)
+			}
+
+			current = language.parent
+			steps += 1
 		}
 
-		let preference = locale.identifier(.bcp47)
-		let preferred = Bundle.preferredLocalizations(from: languages, forPreferences: [preference])
+		return preferred
+	}
 
-		return preferred.filter { Locale.Language(identifier: $0).languageCode == code }
+	/// The catalog's languages by maximal identifier.
+	///
+	/// Where two keys share a maximal identifier ("pt" and "pt-BR"), the one written minimally wins.
+	private static func languages(of catalog: Catalog) -> [String: String] {
+		let keys = Set(catalog.strings.values.flatMap { $0.localizations?.keys ?? [:].keys })
+		var languages: [String: String] = [:]
+
+		for key in keys.sorted() {
+			let language = Locale.Language(identifier: key)
+			let maximal = language.maximalIdentifier
+
+			if languages[maximal] == nil || key == language.minimalIdentifier {
+				languages[maximal] = key
+			}
+		}
+
+		return languages
 	}
 
 //	private func render(_ localization: Catalog.Localization, arguments: [Argument], locale: Locale) -> String {
