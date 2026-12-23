@@ -1,0 +1,262 @@
+//
+// Copyright © 2026 Sonae Labs.
+// Released under the MIT License.
+//
+
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
+import Foundation
+#endif
+
+/// One string catalog, loaded from a bundle.
+public struct Table: Sendable {
+
+	/// The decoded catalog.
+	let catalog: Catalog
+
+	/// The catalog's file name.
+	let name: String
+
+	let languages: [String]
+
+	public init(name: String, bundle: Bundle) {
+		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
+			fatalError("String catalog '\(name).xcstrings' not found in \(bundle.bundlePath)")
+		}
+
+		do {
+			let decoder = JSONDecoder()
+			let data = try Data(contentsOf: url)
+
+			self.catalog = try decoder.decode(Catalog.self, from: data)
+		} catch {
+			fatalError("String catalog '\(name).xcstrings' couldn't be loaded: \(error)")
+		}
+
+		let languages = Set(catalog.strings.values.flatMap { $0.localizations?.keys ?? [:].keys })
+		self.languages = languages.sorted()
+		self.name = name
+	}
+
+	/// The localized string for `key`.
+	///
+	/// - Parameters:
+	///   - key: A key of the catalog.
+	///   - arguments: The values for the placeholders, in argument order.
+	///   - locale: The locale to localize for. Defaults to `Locale.scoped`.
+	public func localize(_ key: String, arguments: [Argument] = [], locale: Locale = .scoped) -> String {
+		guard let entry = catalog.strings[key] else {
+			assertionFailure("Key '\(key)' isn't in table '\(name)'")
+			return key
+		}
+
+		if let localizations = entry.localizations {
+			for language in preferredLanguages(for: locale) {
+				if let localization = localizations[language], localization.isUsable {
+					return render(localization, locale: locale, arguments: arguments)
+				}
+			}
+
+			// 2. The source language, formatted with its own locale.
+			if let localization = localizations[catalog.sourceLanguage], localization.isUsable {
+				return render(localization, locale: Locale(identifier: catalog.sourceLanguage), arguments: arguments)
+			}
+		}
+
+		assert(arguments.isEmpty, "Key '\(key)' in table '\(name)' takes arguments but has no source localization")
+		return key
+	}
+}
+
+// MARK: -
+
+extension Table {
+
+	private func preferredLanguages(for locale: Locale) -> [String] {
+		guard let code = locale.language.languageCode else {
+			return []
+		}
+
+		let preference = locale.identifier(.bcp47)
+		let preferred = Bundle.preferredLocalizations(from: languages, forPreferences: [preference])
+
+		return preferred.filter { Locale.Language(identifier: $0).languageCode == code }
+	}
+
+//	private func render(_ localization: Catalog.Localization, arguments: [Argument], locale: Locale) -> String {
+//		let rule = Plural.Rule.rule(for: locale.language)
+//
+//		return switch localization {
+//			case let .plain(template): render(template, arguments: arguments)
+//			case let .plural(template): render(template, arguments: arguments, locale: locale)
+//			case let .substituted(template, substitutions): render(template, arguments: arguments, locale: locale, substitutions: substitutions)
+//		}
+//	}
+//
+//	private func render(_ template: Template, arguments: [Argument]) -> String {
+//		return "plain"
+//	}
+//
+//	private func render(_ template: Template, arguments: [Argument], locale: Locale) -> String {
+//		let rule = Plural.Rule.rule(for: locale.language)
+//
+//		return ""
+//	}
+//
+//	private func render(_ template: Template, arguments: [Argument], locale: Locale, substitutions: [Catalog.Substitution]) -> String {
+//		let rule = Plural.Rule.rule(for: locale.language)
+//
+//		return ""
+//	}
+
+	private func render(_ localization: Catalog.Localization, locale: Locale, arguments: [Argument]) -> String {
+		let rule = Plural.Rule.rule(for: locale.language)
+
+		switch localization {
+			case .plain(let template):
+				return render(template, substitutions: [:], rule: rule, locale: locale, arguments: arguments)
+
+			case .plural(let templates):
+				let count = count(in: templates, arguments: arguments)
+				let template = variant(of: templates, for: count, rule: rule)
+				return render(template, substitutions: [:], rule: rule, locale: locale, arguments: arguments)
+
+			case .substituted(let template, let substitutions):
+				return render(template, substitutions: substitutions, rule: rule, locale: locale, arguments: arguments)
+		}
+	}
+
+	/// - Parameter argument: The substituted integer for `%arg`, inside a substitution's variant.
+	private func render(
+		_ template: Template,
+		substitutions: [String: Catalog.Substitution],
+		rule: Plural.Rule?,
+		locale: Locale,
+		arguments: [Argument],
+		argument: Int? = nil
+	) -> String {
+		var output = ""
+		var next = 0
+
+		for segment in template.segments {
+			switch segment {
+				case .literal(let text):
+					output += text
+
+				case .string(let position, _):
+					output += string(at: index(for: position, next: &next), in: arguments)
+
+				case .integer(let position, _):
+					output += integer(at: index(for: position, next: &next), in: arguments).formatted(.number.locale(locale))
+
+				case .substitution(let name, let position):
+					// A substitution occupies an argument position like any placeholder.
+					_ = index(for: position, next: &next)
+
+					guard let substitution = substitutions[name] else {
+						assertionFailure("Template references undefined substitution '\(name)'")
+						continue
+					}
+
+					let count = integer(at: substitution.argNum - 1, in: arguments)
+					let variant = variant(of: substitution.templates, for: count, rule: rule)
+					output += render(variant, substitutions: [:], rule: rule, locale: locale, arguments: arguments, argument: count)
+
+				case .argument:
+					guard let argument else {
+						assertionFailure("%arg outside a substitution")
+						continue
+					}
+					output += argument.formatted(.number.locale(locale))
+			}
+		}
+
+		return output
+	}
+}
+
+// MARK: - Plurals
+
+extension Table {
+
+	/// An explicit `zero` first, then the CLDR category, then `other`, as Foundation does.
+	private func variant(of templates: [Plural: Template], for count: Int, rule: Plural.Rule?) -> Template {
+		if count == 0, let zero = templates[.zero] {
+			return zero
+		}
+
+		let category = rule?.category(for: count) ?? .other
+
+		// The decoder guarantees `other`.
+		return templates[category] ?? templates[.other]!
+	}
+
+	/// The integer that selects the variant: the first `%lld` in `other`.
+	private func count(in templates: [Plural: Template], arguments: [Argument]) -> Int {
+		guard let other = templates[.other] else {
+			return 0
+		}
+
+		var next = 0
+		for segment in other.segments {
+			switch segment {
+				case .integer(let position, _):
+					return integer(at: index(for: position, next: &next), in: arguments)
+				case .string(let position, _), .substitution(_, let position):
+					_ = index(for: position, next: &next)
+				case .literal, .argument:
+					break
+			}
+		}
+
+		assertionFailure("Plural without %lld in its 'other' variant")
+		return 0
+	}
+}
+
+// MARK: - Arguments
+
+extension Table {
+
+	/// The 0-based argument index of a placeholder: its position, or the next sequential index.
+	private func index(for position: Int?, next: inout Int) -> Int {
+		if let position {
+			return position - 1
+		}
+		defer { next += 1 }
+		return next
+	}
+
+	private func string(at index: Int, in arguments: [Argument]) -> String {
+		guard arguments.indices.contains(index), case .string(let value) = arguments[index] else {
+			assertionFailure("Expected a String argument at index \(index), got \(arguments)")
+			return ""
+		}
+		return value
+	}
+
+	private func integer(at index: Int, in arguments: [Argument]) -> Int {
+		guard arguments.indices.contains(index), case .integer(let value) = arguments[index] else {
+			assertionFailure("Expected an Int argument at index \(index), got \(arguments)")
+			return 0
+		}
+		return value
+	}
+}
+
+// MARK: -
+
+extension Catalog.Localization {
+
+	/// Whether the localization has text. Xcode writes an empty value for a language
+	/// that was added but not translated yet.
+	var isUsable: Bool {
+		switch self {
+			case .plain(let template), .substituted(let template, _):
+				!template.segments.isEmpty
+			case .plural(let templates):
+				templates[.other].map { !$0.segments.isEmpty } ?? false
+		}
+	}
+}
