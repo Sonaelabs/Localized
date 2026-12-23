@@ -118,32 +118,6 @@ extension Table {
 		return languages
 	}
 
-//	private func render(_ localization: Catalog.Localization, arguments: [Argument], locale: Locale) -> String {
-//		let rule = Plural.Rule.rule(for: locale.language)
-//
-//		return switch localization {
-//			case let .plain(template): render(template, arguments: arguments)
-//			case let .plural(template): render(template, arguments: arguments, locale: locale)
-//			case let .substituted(template, substitutions): render(template, arguments: arguments, locale: locale, substitutions: substitutions)
-//		}
-//	}
-//
-//	private func render(_ template: Template, arguments: [Argument]) -> String {
-//		return "plain"
-//	}
-//
-//	private func render(_ template: Template, arguments: [Argument], locale: Locale) -> String {
-//		let rule = Plural.Rule.rule(for: locale.language)
-//
-//		return ""
-//	}
-//
-//	private func render(_ template: Template, arguments: [Argument], locale: Locale, substitutions: [Catalog.Substitution]) -> String {
-//		let rule = Plural.Rule.rule(for: locale.language)
-//
-//		return ""
-//	}
-
 	private func render(_ localization: Catalog.Localization, locale: Locale, arguments: [Argument]) -> String {
 		let rule = Plural.Rule.rule(for: locale.language)
 
