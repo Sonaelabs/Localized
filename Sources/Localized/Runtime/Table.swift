@@ -15,7 +15,10 @@ public struct Table: Sendable {
 	let name: String
 
 	/// The names of the languages in the catalog, by language with its script and region.
-	let languages: [Locale.Language: String]
+	private let names: [Locale.Language: String]
+
+	/// The names of the catalog's languages for each reader's language in `readers`, best first.
+	let languages: [Locale.Language: [String]]
 
 	/// The plural rule of each catalog language.
 	let rules: [String: Plural.Rule]
@@ -38,7 +41,11 @@ public struct Table: Sendable {
 	init(name: String, catalog: Catalog) {
 		self.catalog = catalog
 		self.name = name
-		self.languages = Self.languages(of: catalog)
+
+		let names = Self.names(of: catalog)
+		self.names = names
+		self.languages = Self.readers.mapValues { Self.names(for: $0, in: names) }
+
 		self.rules = catalog.languages.reduce(into: [:]) { rules, key in
 			rules[key] = Plural.Rule.rule(for: Locale.Language(identifier: key))
 		}
@@ -60,9 +67,9 @@ public struct Table: Sendable {
 		}
 
 		if let localizations = entry.localizations {
-			for language in Self.parents(from: locale.language) {
-				if let name = languages[language], let localization = localizations[name], localization.isUsable {
-					return render(localization, language: name, locale: locale, arguments: arguments)
+			for language in languages(for: locale.language) {
+				if let localization = localizations[language], localization.isUsable {
+					return render(localization, language: language, locale: locale, arguments: arguments)
 				}
 			}
 
@@ -82,6 +89,41 @@ public struct Table: Sendable {
 
 extension Table {
 
+	/// The names of the catalog's languages for a reader's language, best first.
+	private func languages(for reader: Locale.Language) -> [String] {
+		// Foundation doesn't list unusual combinations, such as "ja-DE".
+		languages[reader] ?? resolve(reader)
+	}
+
+	/// Finds the languages without the prepared ones in `languages`, which takes much longer.
+	func resolve(_ reader: Locale.Language) -> [String] {
+		Self.names(for: Self.parents(from: reader), in: names)
+	}
+
+	private static func names(for parents: some Sequence<Locale.Language>, in names: [Locale.Language: String]) -> [String] {
+		parents.reduce(into: []) { result, parent in
+			// "zh-Hans" and its parent "zh" are the same language.
+			if let name = names[parent], name != result.last {
+				result.append(name)
+			}
+		}
+	}
+
+	/// The languages of all locales that Foundation knows, with their parents. Shared by all tables.
+	private static let readers: [Locale.Language: [Locale.Language]] = {
+		Locale.availableIdentifiers.sorted().reduce(into: [:]) { readers, identifier in
+			let language = Locale(identifier: identifier).language
+			let parents = Array(parents(from: language))
+			readers[language] = parents
+
+			// The same language with its script and region, which some clients send: "zh-Hans-CN".
+			// Foundation skips parents for some of them: "es-Latn-MX" → es.
+			if let first = parents.first, readers[first] == nil {
+				readers[first] = parents
+			}
+		}
+	}()
+
 	/// `language` and its parents, as Foundation defines them, with every component filled in.
 	private static func parents(from language: Locale.Language) -> some Sequence<Locale.Language> {
 		sequence(first: language) { language in
@@ -92,7 +134,7 @@ extension Table {
 	}
 
 	/// The languages as keys, so that every spelling finds them.
-	private static func languages(of catalog: Catalog) -> [Locale.Language: String] {
+	private static func names(of catalog: Catalog) -> [Locale.Language: String] {
 		// If a catalog has both "pt" and "pt-BR", the shorter one wins.
 		Dictionary(catalog.languages.sorted().map { (maximal(Locale.Language(identifier: $0)), $0) }) { first, _ in first }
 	}

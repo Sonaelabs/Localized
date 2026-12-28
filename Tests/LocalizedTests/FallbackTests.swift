@@ -64,6 +64,44 @@ struct FallbackTests {
 		}
 	}
 
+	@Test("Prepared languages are the same as resolved ones, also with the script and region written out")
+	func prepared() {
+		let table = Fixture.table("Regions")
+		let mismatches = Locale.availableIdentifiers.filter { identifier in
+			let language = Locale(identifier: identifier).language
+			let maximal = Locale.Language(identifier: language.maximalIdentifier)
+			let expected = table.resolve(language)
+
+			return table.languages[language] != expected || table.languages[maximal] != expected
+		}
+
+		#expect(mismatches.isEmpty, "\(mismatches.count): \(mismatches.prefix(20))")
+	}
+
+	@Test("Languages that browsers send are prepared", arguments: [
+		"en", "en-US", "en-GB", "de", "de-DE", "de-AT", "es-MX", "es-419", "pt-BR", "pt-PT", "fr-CA", "it-IT", "ja-JP",
+		"zh-CN", "zh-TW", "zh-HK", "zh-Hans", "zh-Hans-CN", "zh-Hant-TW", "zh-Hant-HK", "sr-Latn", "nb-NO",
+	])
+	func preparedForBrowsers(identifier: String) {
+		#expect(Fixture.table("Regions").languages[Locale(identifier: identifier).language] != nil)
+	}
+
+	@Test("Combinations that Foundation doesn't list still find their language", arguments: [
+		("de-US", "de"),
+		("de-JP", "de"),
+		("ja-DE", "ja"),
+		("pt-DE", "pt-BR"),
+		("zh-Hant-US", "zh-Hant"),
+		("it-JP", "en"),
+	])
+	func unlisted(identifier: String, expected: String) throws {
+		let table = try table(source: "en", languages: ["en", "de", "ja", "pt-BR", "zh-Hans", "zh-Hant"])
+		let locale = Locale(identifier: identifier)
+
+		#expect(table.languages[locale.language] == nil)
+		#expect(table.localize("k", locale: locale) == expected)
+	}
+
 	@Test("A language and its main region are the same", arguments: [
 		("pt", "pt-BR"),
 		("pt-BR", "pt-BR"),
