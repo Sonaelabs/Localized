@@ -41,14 +41,14 @@ extension Catalog {
 			}
 		}
 
-		/// Whether the localization has text. Xcode writes an empty value for a language
-		/// that was added but not translated yet.
-		package var isUsable: Bool {
+		/// Whether there's no text: Xcode writes an empty value for a translation that isn't done yet.
+		/// For plurals, `other` decides, because it stands in for the rest.
+		package var isEmpty: Bool {
 			switch self {
 				case .plain(let template), .substituted(let template, _):
-					!template.segments.isEmpty
+					template.segments.isEmpty
 				case .plural(let templates):
-					templates[.other].map { !$0.segments.isEmpty } ?? false
+					templates[.other]?.segments.isEmpty ?? true
 			}
 		}
 	}

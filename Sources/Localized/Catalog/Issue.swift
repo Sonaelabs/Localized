@@ -30,7 +30,7 @@ extension Catalog {
 
 	private func issues(of entry: Entry, key: String) -> [Issue] {
 		let localizations = (entry.localizations ?? [:])
-			.filter { $0.value.isUsable }
+			.filter { !$0.value.isEmpty }
 			.sorted { $0.key < $1.key }
 
 		var issues: [Issue] = []

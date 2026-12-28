@@ -64,6 +64,20 @@ struct FallbackTests {
 		}
 	}
 
+	@Test("Empty translations use the next language", arguments: [
+		Fixture.plain(""),
+		Fixture.plural([.one: "%lld", .other: ""]),
+		Fixture.substituted("", name: "rooms", [.other: "%arg"]),
+	])
+	func empty(localization: String) throws {
+		let table = try table(["k": [
+			"en": Fixture.plain("en"), "es": Fixture.plain("es"), "es-419": localization, "de": localization,
+		]])
+
+		#expect(table.localize("k", locale: Locale(identifier: "es-MX")) == "es")
+		#expect(table.localize("k", locale: Locale(identifier: "de")) == "en")
+	}
+
 	@Test("Prepared languages are the same as resolved ones, also with the script and region written out")
 	func prepared() {
 		let table = Fixture.table("Regions")

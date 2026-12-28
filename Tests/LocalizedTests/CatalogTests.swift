@@ -76,11 +76,19 @@ struct CatalogTests {
 		#expect(rooms.templates[.one]?.segments == [.argument, .literal(" room")])
 	}
 
-	@Test func emptyValueHasNoSegments() throws {
-		let german = try localization("booking.new", "de")
-		let template = try #require(german.plainTemplate)
+	@Test("Translations without text are kept, but empty", arguments: [
+		(#"{ "stringUnit": { "state": "new", "value": "" } }"#, true),
+		(Fixture.plural([.other: ""]), true),
+		(Fixture.plural([.one: "%lld room", .other: ""]), true),
+		(Fixture.plural([.one: "", .other: "%lld rooms"]), false),
+		(Fixture.substituted("", name: "rooms", [.other: "%arg rooms"]), true),
+		(Fixture.plain("Zimmer"), false),
+	])
+	func empty(localization: String, isEmpty: Bool) throws {
+		let catalog = try Fixture.catalog(["k": ["en": Fixture.plain("Rooms"), "de": localization]])
 
-		#expect(template.segments.isEmpty)
+		#expect(catalog.strings["k"]?.localizations?["de"]?.isEmpty == isEmpty)
+		#expect(catalog.languages == ["de", "en"])
 	}
 
 	@Test func keyWithoutLocalizations() throws {

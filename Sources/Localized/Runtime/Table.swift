@@ -8,11 +8,14 @@ import Foundation
 /// One string catalog, loaded from a bundle.
 public struct Table: Sendable {
 
-	/// The decoded catalog.
-	let catalog: Catalog
-
 	/// The catalog's file name.
 	let name: String
+
+	/// The language used if the catalog has none for the reader.
+	private let sourceLanguage: String
+
+	/// The translations of each key by language, without empty ones.
+	private let strings: [String: Catalog.Entry.Localizations]
 
 	/// The names of the languages in the catalog, by language with its script and region.
 	private let names: [Locale.Language: String]
@@ -39,8 +42,11 @@ public struct Table: Sendable {
 	}
 
 	init(name: String, catalog: Catalog) {
-		self.catalog = catalog
 		self.name = name
+		self.sourceLanguage = catalog.sourceLanguage
+		self.strings = catalog.strings.mapValues { entry in
+			(entry.localizations ?? [:]).filter { !$0.value.isEmpty }
+		}
 
 		let names = Self.names(of: catalog)
 		self.names = names
@@ -61,23 +67,20 @@ public struct Table: Sendable {
 	///   - arguments: The values for the placeholders, in argument order.
 	///   - locale: The locale to localize for. Defaults to `Locale.scoped`.
 	public func localize(_ key: String, arguments: [Argument] = [], locale: Locale = .scoped) -> String {
-		guard let entry = catalog.strings[key] else {
+		guard let localizations = strings[key] else {
 			assertionFailure("Key '\(key)' isn't in table '\(name)'")
 			return key
 		}
 
-		if let localizations = entry.localizations {
-			for language in languages(for: locale.language) {
-				if let localization = localizations[language], localization.isUsable {
-					return render(localization, language: language, locale: locale, arguments: arguments)
-				}
+		for language in languages(for: locale.language) {
+			if let localization = localizations[language] {
+				return render(localization, language: language, locale: locale, arguments: arguments)
 			}
+		}
 
-			// The source language, formatted with its own locale.
-			let source = catalog.sourceLanguage
-			if let localization = localizations[source], localization.isUsable {
-				return render(localization, language: source, locale: Locale(identifier: source), arguments: arguments)
-			}
+		// The source language, formatted with its own locale.
+		if let localization = localizations[sourceLanguage] {
+			return render(localization, language: sourceLanguage, locale: Locale(identifier: sourceLanguage), arguments: arguments)
 		}
 
 		// Not translated into the source language either. Reporting that is up to the code generator.
