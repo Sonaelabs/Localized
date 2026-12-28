@@ -21,3 +21,13 @@ package struct Catalog: Decodable, Sendable {
 	package let sourceLanguage: String
 	package let strings: [String: Entry]
 }
+
+// MARK: -
+
+extension Catalog {
+
+	/// Every language any key is localized in.
+	package var languages: Set<String> {
+		Set(strings.values.flatMap { $0.localizations.map { Array($0.keys) } ?? [] })
+	}
+}

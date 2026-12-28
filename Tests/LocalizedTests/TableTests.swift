@@ -166,6 +166,11 @@ struct TableTests {
 		#expect(table.localize("Cancel", locale: locale("de")) == "Abbrechen")
 	}
 
+	@Test("A key without a source localization is its own text, even with arguments")
+	func keyAsTextWithArguments() {
+		#expect(table.localize("Cancel", arguments: [.string("x")], locale: locale("en")) == "Cancel")
+	}
+
 	@Test("A key without any localization is its own text")
 	func keyWithoutLocalizations() {
 		#expect(table.localize("app.name", locale: locale("de")) == "app.name")
@@ -280,13 +285,6 @@ struct TableTests {
 	func wrongArgument() async {
 		await #expect(processExitsWith: .failure) {
 			_ = Fixture.table("Test").localize("people.remove", arguments: [.integer(1)], locale: Locale(identifier: "en"))
-		}
-	}
-
-	@Test("Arguments for a key without a source localization stop in debug builds")
-	func argumentsForKeyAsText() async {
-		await #expect(processExitsWith: .failure) {
-			_ = Fixture.table("Test").localize("Cancel", arguments: [.string("x")], locale: Locale(identifier: "en"))
 		}
 	}
 

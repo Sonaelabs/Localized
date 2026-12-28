@@ -40,5 +40,16 @@ extension Catalog {
 					))
 			}
 		}
+
+		/// Whether the localization has text. Xcode writes an empty value for a language
+		/// that was added but not translated yet.
+		package var isUsable: Bool {
+			switch self {
+				case .plain(let template), .substituted(let template, _):
+					!template.segments.isEmpty
+				case .plural(let templates):
+					templates[.other].map { !$0.segments.isEmpty } ?? false
+			}
+		}
 	}
 }

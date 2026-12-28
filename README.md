@@ -39,7 +39,7 @@ The current data is CLDR 49 (cldr-json tag `49.0.0`).
 - **One closure per distinct integer rule.** Locales whose rules select the same category for every integer share one rule, even where CLDR writes the conditions differently (they often differ only for decimals).
 - **Names** describe what the members share: the categories when that's unambiguous (`onlyOther`, `oneOther`, `oneTwoOther`), a language family (`eastSlavic`, `serboCroatian`, `romanceOne`), or a representative language (`hindi`, `polish`). The doc comment of each rule lists all its locales.
 - **`rules`** maps every CLDR language code to its rule, in the order of `plurals.json`.
-- **`exceptions`** holds locales whose rule differs from their language's. Currently only `pt-PT`. CLDR's plural-specific parent locales are empty, so other regions use their language's rule (`pt-AO` → `pt`).
+- **`exceptions`** holds locales whose rule differs from their language's. Currently only `pt-PT`. CLDR's plural-specific parent locales are empty, so other regions use their language's rule (`pt-AO` → `pt`). A table applies the rule of the catalog language it picked, so `pt-AO` reading `pt-PT` text uses `pt-PT`'s rule.
 - **`Plural.Rule.rule(for:)`** returns `nil` for languages CLDR has no rule for. The caller decides the fallback; selecting `.other` matches ICU and Apple's behaviour.
 
 ### Updating CLDR

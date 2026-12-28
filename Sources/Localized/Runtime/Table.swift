@@ -4,7 +4,6 @@
 //
 
 import Foundation
-import Synchronization
 
 /// One string catalog, loaded from a bundle.
 public struct Table: Sendable {
@@ -15,14 +14,11 @@ public struct Table: Sendable {
 	/// The catalog's file name.
 	let name: String
 
-	/// The catalog's languages by maximal identifier: "es-Latn-419" → "es-419", "zh-Hant-TW" → "zh-Hant".
-	///
-	/// Comparing maximal identifiers matches a locale to a catalog language regardless of how either
-	/// is written: "de" and "de-Latn-DE" are the same language.
-	let languages: [String: String]
+	/// The names of the languages in the catalog, by language with its script and region.
+	let languages: [Locale.Language: String]
 
-	/// The result of `preferredLanguages(for:)` per locale identifier.
-	private let cache = Cache()
+	/// The plural rule of each catalog language.
+	let rules: [String: Plural.Rule]
 
 	public init(name: String, bundle: Bundle) {
 		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
@@ -33,16 +29,25 @@ public struct Table: Sendable {
 			let decoder = JSONDecoder()
 			let data = try Data(contentsOf: url)
 
-			self.catalog = try decoder.decode(Catalog.self, from: data)
+			self.init(name: name, catalog: try decoder.decode(Catalog.self, from: data))
 		} catch {
 			fatalError("String catalog '\(name).xcstrings' couldn't be loaded: \(error)")
 		}
+	}
 
-		self.languages = Self.languages(of: catalog)
+	init(name: String, catalog: Catalog) {
+		self.catalog = catalog
 		self.name = name
+		self.languages = Self.languages(of: catalog)
+		self.rules = catalog.languages.reduce(into: [:]) { rules, key in
+			rules[key] = Plural.Rule.rule(for: Locale.Language(identifier: key))
+		}
 	}
 
 	/// The localized string for `key`.
+	///
+	/// Uses the first language that has text, from the reader's own up through its parents:
+	/// `es-MX` → es-419 → es. After the last parent, it uses the catalog's source language.
 	///
 	/// - Parameters:
 	///   - key: A key of the catalog.
@@ -55,89 +60,60 @@ public struct Table: Sendable {
 		}
 
 		if let localizations = entry.localizations {
-			for language in preferredLanguages(for: locale) {
-				if let localization = localizations[language], localization.isUsable {
-					return render(localization, locale: locale, arguments: arguments)
+			for language in Self.parents(from: locale.language) {
+				if let name = languages[language], let localization = localizations[name], localization.isUsable {
+					return render(localization, language: name, locale: locale, arguments: arguments)
 				}
 			}
 
-			// 2. The source language, formatted with its own locale.
-			if let localization = localizations[catalog.sourceLanguage], localization.isUsable {
-				return render(localization, locale: Locale(identifier: catalog.sourceLanguage), arguments: arguments)
+			// The source language, formatted with its own locale.
+			let source = catalog.sourceLanguage
+			if let localization = localizations[source], localization.isUsable {
+				return render(localization, language: source, locale: Locale(identifier: source), arguments: arguments)
 			}
 		}
 
-		assert(arguments.isEmpty, "Key '\(key)' in table '\(name)' takes arguments but has no source localization")
+		// Not translated into the source language either. Reporting that is up to the code generator.
 		return key
 	}
 }
 
-// MARK: -
+// MARK: - Languages
 
 extension Table {
 
-	/// The catalog languages that suit `locale`, best first: the locale itself, then its CLDR parent
-	/// locales up to the root.
-	///
-	/// `es-MX` → es-419, es · `pt-AO` → pt-PT, pt · `en-AU` → en-GB, en · `zh-HK` → zh-Hant · `de-AT` → de.
-	/// A parent chain never leaves its language, so other languages are never returned.
-	///
-	/// `Bundle.preferredLocalizations(from:forPreferences:)` would do this on Apple platforms, but on
-	/// Linux it returns the first available localization regardless of the preference.
-	private func preferredLanguages(for locale: Locale) -> [String] {
-		let identifier = locale.identifier
-
-		if let preferred = cache[identifier] {
-			return preferred
+	/// `language` and its parents, as Foundation defines them, with every component filled in.
+	private static func parents(from language: Locale.Language) -> some Sequence<Locale.Language> {
+		sequence(first: language) { language in
+			// The last one, "root", is its own parent.
+			language.parent.flatMap { $0 == language ? nil : $0 }
 		}
-
-		let preferred = resolvePreferredLanguages(for: locale)
-		cache[identifier] = preferred
-		return preferred
+		.lazy.map(maximal)
 	}
 
-	/// Walks the locale's parent chain. Several ICU calls per step, so `preferredLanguages(for:)`
-	/// caches the result.
-	private func resolvePreferredLanguages(for locale: Locale) -> [String] {
-		var preferred: [String] = []
-		var current: Locale.Language? = locale.language
-		var steps = 0
-
-		// The parent of the root is the root again, so the chain is cut there, and after a few steps
-		// in case a parent ever repeats itself.
-		while let language = current, language.languageCode?.identifier != "root", steps < 8 {
-			if let key = languages[language.maximalIdentifier], !preferred.contains(key) {
-				preferred.append(key)
-			}
-
-			current = language.parent
-			steps += 1
-		}
-
-		return preferred
+	/// The languages as keys, so that every spelling finds them.
+	private static func languages(of catalog: Catalog) -> [Locale.Language: String] {
+		// If a catalog has both "pt" and "pt-BR", the shorter one wins.
+		Dictionary(catalog.languages.sorted().map { (maximal(Locale.Language(identifier: $0)), $0) }) { first, _ in first }
 	}
 
-	/// The catalog's languages by maximal identifier.
-	///
-	/// Where two keys share a maximal identifier ("pt" and "pt-BR"), the one written minimally wins.
-	private static func languages(of catalog: Catalog) -> [String: String] {
-		let keys = Set(catalog.strings.values.flatMap { $0.localizations?.keys ?? [:].keys })
-		var languages: [String: String] = [:]
-
-		for key in keys.sorted() {
-			let language = Locale.Language(identifier: key)
-			let maximal = language.maximalIdentifier
-
-			if languages[maximal] == nil || key == language.minimalIdentifier {
-				languages[maximal] = key
-			}
-		}
-
-		return languages
+	/// The language with its default script and region: "pt" and "pt-BR" both become "pt-Latn-BR".
+	/// `Locale.Language` compares its components as written, so they'd be different languages.
+	private static func maximal(_ language: Locale.Language) -> Locale.Language {
+		Locale.Language(identifier: language.maximalIdentifier)
 	}
+}
 
-	private func render(_ localization: Catalog.Localization, locale: Locale, arguments: [Argument]) -> String {
-		let rule = Plural.Rule.rule(for: locale.language)
+// MARK: - Rendering
+
+extension Table {
+
+	/// - Parameters:
+	///   - language: The catalog language of `localization`. Its rule selects plurals: `pt-AO` reads
+	///     pt-PT text, whose variants were written for pt-PT's rule.
+	///   - locale: Formats the integers.
+	private func render(_ localization: Catalog.Localization, language: String, locale: Locale, arguments: [Argument]) -> String {
+		let rule = rules[language]
 
 		switch localization {
 			case .plain(let template):
@@ -206,7 +182,7 @@ extension Table {
 
 extension Table {
 
-	/// An explicit `zero` first, then the CLDR category, then `other`, as Foundation does.
+	/// An explicit `zero` first, then the CLDR category, then `other`.
 	private func variant(of templates: [Plural: Template], for count: Int, rule: Plural.Rule?) -> Template {
 		if count == 0, let zero = templates[.zero] {
 			return zero
@@ -268,54 +244,5 @@ extension Table {
 			return 0
 		}
 		return value
-	}
-}
-
-// MARK: -
-
-extension Catalog.Localization {
-
-	/// Whether the localization has text. Xcode writes an empty value for a language
-	/// that was added but not translated yet.
-	var isUsable: Bool {
-		switch self {
-			case .plain(let template), .substituted(let template, _):
-				!template.segments.isEmpty
-			case .plural(let templates):
-				templates[.other].map { !$0.segments.isEmpty } ?? false
-		}
-	}
-}
-
-// MARK: - Cache
-
-extension Table {
-
-	/// Preferred catalog languages per locale identifier, shared by every copy of a table.
-	///
-	/// A class, because `Mutex` can't be copied and `Table` is a copyable struct. Lookups are computed
-	/// outside the lock, so two tasks may compute the same entry once each, but never block each other
-	/// on ICU calls.
-	private final class Cache: Sendable {
-
-		/// Entries beyond this aren't stored, so arbitrary locales can't grow the cache without bound.
-		/// Real traffic produces a handful: supported languages times the regions visitors come from.
-		private static let limit = 256
-
-		private let storage = Mutex<[String: [String]]>([:])
-
-		subscript(identifier: String) -> [String]? {
-			get {
-				storage.withLock { $0[identifier] }
-			}
-			set {
-				storage.withLock { entries in
-					guard entries.count < Self.limit || entries[identifier] != nil else {
-						return
-					}
-					entries[identifier] = newValue
-				}
-			}
-		}
 	}
 }

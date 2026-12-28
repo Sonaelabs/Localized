@@ -190,11 +190,16 @@ package struct Template: Decodable, Hashable, Sendable {
 		return name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
 	}
 
-	/// Reads ASCII digits, advancing `index`; `nil` if there are none.
+	/// Reads ASCII digits, advancing `index`; `nil` if there are none or the number doesn't fit an `Int`.
 	private static func readNumber(_ characters: [Character], _ index: inout Int) -> Int? {
 		var value: Int? = nil
 		while index < characters.count, characters[index].isASCII, let digit = characters[index].wholeNumberValue {
-			value = (value ?? 0) * 10 + digit
+			let (shifted, shiftOverflow) = (value ?? 0).multipliedReportingOverflow(by: 10)
+			let (sum, addOverflow) = shifted.addingReportingOverflow(digit)
+			guard !shiftOverflow, !addOverflow else {
+				return nil
+			}
+			value = sum
 			index += 1
 		}
 		return value

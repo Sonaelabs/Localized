@@ -33,3 +33,20 @@ let package = Package(
 		),
 	],
 )
+
+#if os(macOS)
+// Compares tables with Foundation, which only localizes on Apple platforms.
+package.targets.append(
+	.testTarget(
+		name: "FoundationTests",
+		dependencies: [
+			"Localized",
+		],
+		resources: [
+			// The same catalog twice: compiled for Foundation, and as is for the table.
+			.process("../LocalizedTests/Resources/Regions.xcstrings"),
+			.copy("../LocalizedTests/Resources"),
+		],
+	),
+)
+#endif
