@@ -124,6 +124,13 @@ extension Table {
 			if let first = parents.first, readers[first] == nil {
 				readers[first] = parents
 			}
+
+			// The same language without its script, if that's the default one: "zh-CN".
+			// On Linux, Foundation only lists "zh-Hans-CN".
+			let short = Locale.Language(languageCode: language.languageCode, region: language.region)
+			if readers[short] == nil, maximal(short) == parents.first {
+				readers[short] = Array(Self.parents(from: short))
+			}
 		}
 	}()
 

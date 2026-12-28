@@ -92,6 +92,19 @@ struct FallbackTests {
 		#expect(mismatches.isEmpty, "\(mismatches.count): \(mismatches.prefix(20))")
 	}
 
+	@Test("Languages are also prepared without their script, if it's the default one")
+	func preparedWithoutScript() {
+		let table = Fixture.table("Regions")
+		let mismatches = Locale.availableIdentifiers.filter { identifier in
+			let language = Locale(identifier: identifier).language
+			let short = Locale.Language(languageCode: language.languageCode, region: language.region)
+
+			return short.maximalIdentifier == language.maximalIdentifier && table.languages[short] != table.resolve(short)
+		}
+
+		#expect(mismatches.isEmpty, "\(mismatches.count): \(mismatches.prefix(20))")
+	}
+
 	@Test("Languages that browsers send are prepared", arguments: [
 		"en", "en-US", "en-GB", "de", "de-DE", "de-AT", "es-MX", "es-419", "pt-BR", "pt-PT", "fr-CA", "it-IT", "ja-JP",
 		"zh-CN", "zh-TW", "zh-HK", "zh-Hans", "zh-Hans-CN", "zh-Hant-TW", "zh-Hant-HK", "sr-Latn", "nb-NO",
