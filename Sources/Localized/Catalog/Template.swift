@@ -43,6 +43,13 @@ package struct Template: Decodable, Hashable, Sendable {
 	package init(from decoder: any Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		let text = try container.decode(String.self, forKey: .value)
+
+		// Most texts have no placeholders.
+		guard text.utf8.contains(UInt8(ascii: "%")) else {
+			self.segments = text.isEmpty ? [] : [.literal(text)]
+			return
+		}
+
 		let characters = Array(text)
 		var segments: [Segment] = []
 		var literal = ""
