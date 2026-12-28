@@ -32,9 +32,17 @@ package struct Template: Decodable, Hashable, Sendable {
 
 	package enum Segment: Hashable, Sendable {
 		case literal(String)
-		case string(position: Int?, name: String? = nil)
-		case integer(position: Int?, name: String? = nil)
-		case substitution(name: String, position: Int?)
+
+		/// The string at the 0-based `index` of the arguments.
+		case string(index: Int, name: String? = nil)
+
+		/// The integer at the 0-based `index` of the arguments.
+		case integer(index: Int, name: String? = nil)
+
+		/// The substitution called `name`, which knows its own argument.
+		case substitution(name: String)
+
+		/// `%arg`: the integer of the surrounding substitution.
 		case argument
 	}
 
@@ -62,6 +70,19 @@ package struct Template: Decodable, Hashable, Sendable {
 				in: container,
 				debugDescription: "\(reason) in template '\(text)'"
 			)
+		}
+
+		var sequentialCount = 0
+		var hasPositions = false
+
+		/// The 0-based index of a placeholder's argument: its position, or else the next one in order.
+		func argumentIndex(for position: Int?) -> Int {
+			if let position {
+				hasPositions = true
+				return position - 1
+			}
+			defer { sequentialCount += 1 }
+			return sequentialCount
 		}
 
 		func flushLiteral() {
@@ -130,7 +151,7 @@ package struct Template: Decodable, Hashable, Sendable {
 			// %@
 			if Self.matches("@", in: characters, at: index) {
 				flushLiteral()
-				segments.append(.string(position: position, name: name))
+				segments.append(.string(index: argumentIndex(for: position), name: name))
 				index += 1
 				continue
 			}
@@ -138,7 +159,7 @@ package struct Template: Decodable, Hashable, Sendable {
 			// %lld
 			if Self.matches("lld", in: characters, at: index) {
 				flushLiteral()
-				segments.append(.integer(position: position, name: name))
+				segments.append(.integer(index: argumentIndex(for: position), name: name))
 				index += 3
 				continue
 			}
@@ -157,7 +178,9 @@ package struct Template: Decodable, Hashable, Sendable {
 				index += 1
 
 				flushLiteral()
-				segments.append(.substitution(name: name, position: position))
+				segments.append(.substitution(name: name))
+				// It takes a number like any placeholder: in `%#@rooms@ for %@`, the string is argument 2.
+				_ = argumentIndex(for: position)
 				continue
 			}
 
@@ -167,17 +190,7 @@ package struct Template: Decodable, Hashable, Sendable {
 		flushLiteral()
 
 		// Positional and sequential arguments can't be mixed: `%1$@ and %@` is ambiguous.
-		var positions: [Int?] = []
-		for segment in segments {
-			switch segment {
-				case .string(let position, _), .integer(let position, _), .substitution(_, let position):
-					positions.append(position)
-				case .literal, .argument:
-					break
-			}
-		}
-		let positionalCount = positions.count { $0 != nil }
-		guard positionalCount == 0 || positionalCount == positions.count else {
+		guard !hasPositions || sequentialCount == 0 else {
 			throw corrupted("Positional and sequential placeholders can't be mixed")
 		}
 

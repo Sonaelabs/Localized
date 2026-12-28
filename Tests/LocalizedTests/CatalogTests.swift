@@ -41,14 +41,14 @@ struct CatalogTests {
 		let german = try localization("booking.moved", "de")
 		let template = try #require(german.plainTemplate)
 
-		#expect(template.segments == [.string(position: 1), .literal(" nach "), .string(position: 2), .literal(" verschoben")])
+		#expect(template.segments == [.string(index: 0), .literal(" nach "), .string(index: 1), .literal(" verschoben")])
 	}
 
 	@Test func decodesPercentSign() throws {
 		let english = try localization("discount.percent", "en")
 		let template = try #require(english.plainTemplate)
 
-		#expect(template.segments == [.integer(position: nil), .literal("% off")])
+		#expect(template.segments == [.integer(index: 0), .literal("% off")])
 	}
 
 	@Test func decodesPluralVariants() throws {
@@ -56,7 +56,7 @@ struct CatalogTests {
 		let templates = try #require(polish.pluralTemplates)
 
 		#expect(Set(templates.keys) == [.one, .few, .many, .other])
-		#expect(templates[.few]?.segments == [.integer(position: nil), .literal(" rezerwacje")])
+		#expect(templates[.few]?.segments == [.integer(index: 0), .literal(" rezerwacje")])
 	}
 
 	@Test func decodesExplicitZero() throws {
@@ -71,7 +71,7 @@ struct CatalogTests {
 		let substituted = try #require(english.substitutedTemplate)
 		let rooms = try #require(substituted.substitutions["rooms"])
 
-		#expect(substituted.template.segments.first == .substitution(name: "sessions", position: nil))
+		#expect(substituted.template.segments.first == .substitution(name: "sessions"))
 		#expect(rooms.argNum == 2)
 		#expect(rooms.templates[.one]?.segments == [.argument, .literal(" room")])
 	}
@@ -133,8 +133,8 @@ struct CatalogRejectionTests {
 		let catalog = try decode(localization: localization)
 		let templates = try #require(catalog.strings["k"]?.localizations?["en"]?.pluralTemplates)
 
-		#expect(templates[.one]?.segments == [.integer(position: nil, name: "count"), .literal(" video")])
-		#expect(templates[.other]?.segments == [.integer(position: nil, name: "count"), .literal(" videos")])
+		#expect(templates[.one]?.segments == [.integer(index: 0, name: "count"), .literal(" video")])
+		#expect(templates[.other]?.segments == [.integer(index: 0, name: "count"), .literal(" videos")])
 	}
 
 	@Test func decodesNamedPlaceholderWithSubstitution() throws {
@@ -142,7 +142,7 @@ struct CatalogRejectionTests {
 		let catalog = try decode(localization: localization)
 		let substituted = try #require(catalog.strings["k"]?.localizations?["en"]?.substitutedTemplate)
 
-		#expect(substituted.template.segments == [.string(position: 1, name: "studio"), .literal(": "), .substitution(name: "rooms", position: 2)])
+		#expect(substituted.template.segments == [.string(index: 0, name: "studio"), .literal(": "), .substitution(name: "rooms")])
 		#expect(substituted.substitutions["rooms"]?.argNum == 2)
 	}
 
@@ -208,7 +208,7 @@ struct XcodeCatalogTests {
 		let template = try #require(english.plainTemplate)
 
 		#expect(catalog.sourceLanguage == "en")
-		#expect(template.segments == [.literal("Compare "), .string(position: 1, name: "foo"), .literal(" with "), .string(position: 2, name: "bar")])
+		#expect(template.segments == [.literal("Compare "), .string(index: 0, name: "foo"), .literal(" with "), .string(index: 1, name: "bar")])
 	}
 }
 

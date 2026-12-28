@@ -181,23 +181,19 @@ extension Table {
 		argument: Int? = nil
 	) -> String {
 		var output = ""
-		var next = 0
 
 		for segment in template.segments {
 			switch segment {
 				case .literal(let text):
 					output += text
 
-				case .string(let position, _):
-					output += string(at: index(for: position, next: &next), in: arguments)
+				case .string(let index, _):
+					output += string(at: index, in: arguments)
 
-				case .integer(let position, _):
-					output += integer(at: index(for: position, next: &next), in: arguments).formatted(.number.locale(locale))
+				case .integer(let index, _):
+					output += integer(at: index, in: arguments).formatted(.number.locale(locale))
 
-				case .substitution(let name, let position):
-					// A substitution occupies an argument position like any placeholder.
-					_ = index(for: position, next: &next)
-
+				case .substitution(let name):
 					guard let substitution = substitutions[name] else {
 						assertionFailure("Template references undefined substitution '\(name)'")
 						continue
@@ -238,20 +234,8 @@ extension Table {
 
 	/// The integer that selects the variant: the first `%lld` in `other`.
 	private func count(in templates: [Plural: Template], arguments: [Argument]) -> Int {
-		guard let other = templates[.other] else {
-			return 0
-		}
-
-		var next = 0
-		for segment in other.segments {
-			switch segment {
-				case .integer(let position, _):
-					return integer(at: index(for: position, next: &next), in: arguments)
-				case .string(let position, _), .substitution(_, let position):
-					_ = index(for: position, next: &next)
-				case .literal, .argument:
-					break
-			}
+		for case .integer(let index, _) in templates[.other]?.segments ?? [] {
+			return integer(at: index, in: arguments)
 		}
 
 		assertionFailure("Plural without %lld in its 'other' variant")
@@ -262,15 +246,6 @@ extension Table {
 // MARK: - Arguments
 
 extension Table {
-
-	/// The 0-based argument index of a placeholder: its position, or the next sequential index.
-	private func index(for position: Int?, next: inout Int) -> Int {
-		if let position {
-			return position - 1
-		}
-		defer { next += 1 }
-		return next
-	}
 
 	private func string(at index: Int, in arguments: [Argument]) -> String {
 		guard arguments.indices.contains(index), case .string(let value) = arguments[index] else {

@@ -64,7 +64,7 @@ extension Catalog {
 
 // MARK: - Signature
 
-/// The arguments one localization reads, numbered like `Table` does when rendering.
+/// The arguments one localization reads.
 private struct Signature {
 
 	enum Kind: String {
@@ -107,31 +107,18 @@ private struct Signature {
 	}
 
 	private mutating func read(_ template: Template, substitutions: [String: Catalog.Substitution] = [:], isSubstitution: Bool = false) {
-		var next = 0
-
-		/// The argument index of a placeholder: its position, or the next sequential index.
-		func index(for position: Int?) -> Int {
-			if let position {
-				return position - 1
-			}
-			defer { next += 1 }
-			return next
-		}
-
 		for segment in template.segments {
 			switch segment {
 				case .literal:
 					break
 
-				case .string(let position, _):
-					add(.string, at: index(for: position))
+				case .string(let index, _):
+					add(.string, at: index)
 
-				case .integer(let position, _):
-					add(.integer, at: index(for: position))
+				case .integer(let index, _):
+					add(.integer, at: index)
 
-				case .substitution(let name, let position):
-					_ = index(for: position)
-
+				case .substitution(let name):
 					guard let substitution = substitutions[name] else {
 						report("The substitution '\(name)' isn't defined")
 						continue

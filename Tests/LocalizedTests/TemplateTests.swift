@@ -32,22 +32,24 @@ struct TemplateTests {
 	@Test("Parses templates into segments", arguments: [
 		("", []),
 		("Sign in", [.literal("Sign in")]),
-		("Remove %@", [.literal("Remove "), .string(position: nil)]),
-		("%lld bookings", [.integer(position: nil), .literal(" bookings")]),
-		("%1$@ nach %2$@ verschoben", [.string(position: 1), .literal(" nach "), .string(position: 2), .literal(" verschoben")]),
-		("%2$lld of %1$lld", [.integer(position: 2), .literal(" of "), .integer(position: 1)]),
-		("%#@sessions@ in %#@rooms@", [.substitution(name: "sessions", position: nil), .literal(" in "), .substitution(name: "rooms", position: nil)]),
-		("%1$#@sessions@", [.substitution(name: "sessions", position: 1)]),
+		("Remove %@", [.literal("Remove "), .string(index: 0)]),
+		("%lld bookings", [.integer(index: 0), .literal(" bookings")]),
+		("%1$@ nach %2$@ verschoben", [.string(index: 0), .literal(" nach "), .string(index: 1), .literal(" verschoben")]),
+		("%2$lld of %1$lld", [.integer(index: 1), .literal(" of "), .integer(index: 0)]),
+		("%#@sessions@ in %#@rooms@", [.substitution(name: "sessions"), .literal(" in "), .substitution(name: "rooms")]),
+		("%1$#@sessions@", [.substitution(name: "sessions")]),
+		("%#@rooms@ for %@", [.substitution(name: "rooms"), .literal(" for "), .string(index: 1)]),
+		("%@, %lld, %@", [.string(index: 0), .literal(", "), .integer(index: 1), .literal(", "), .string(index: 2)]),
 		("%arg rooms", [.argument, .literal(" rooms")]),
-		("Remove %(name)@", [.literal("Remove "), .string(position: nil, name: "name")]),
-		("%(count)lld videos", [.integer(position: nil, name: "count"), .literal(" videos")]),
-		("%1$(friendsPosts)lld - %2$(curatedPosts)lld", [.integer(position: 1, name: "friendsPosts"), .literal(" - "), .integer(position: 2, name: "curatedPosts")]),
-		("%2$(room)@ for %1$(_title)@", [.string(position: 2, name: "room"), .literal(" for "), .string(position: 1, name: "_title")]),
-		("Hi %(firstName2)@!", [.literal("Hi "), .string(position: nil, name: "firstName2"), .literal("!")]),
-		("%(first)@%(second)@", [.string(position: nil, name: "first"), .string(position: nil, name: "second")]),
-		("%(percent)lld%% off", [.integer(position: nil, name: "percent"), .literal("% off")]),
-		("%(name)@ and %@", [.string(position: nil, name: "name"), .literal(" and "), .string(position: nil)]),
-		("%(count)lld in %#@rooms@", [.integer(position: nil, name: "count"), .literal(" in "), .substitution(name: "rooms", position: nil)]),
+		("Remove %(name)@", [.literal("Remove "), .string(index: 0, name: "name")]),
+		("%(count)lld videos", [.integer(index: 0, name: "count"), .literal(" videos")]),
+		("%1$(friendsPosts)lld - %2$(curatedPosts)lld", [.integer(index: 0, name: "friendsPosts"), .literal(" - "), .integer(index: 1, name: "curatedPosts")]),
+		("%2$(room)@ for %1$(_title)@", [.string(index: 1, name: "room"), .literal(" for "), .string(index: 0, name: "_title")]),
+		("Hi %(firstName2)@!", [.literal("Hi "), .string(index: 0, name: "firstName2"), .literal("!")]),
+		("%(first)@%(second)@", [.string(index: 0, name: "first"), .string(index: 1, name: "second")]),
+		("%(percent)lld%% off", [.integer(index: 0, name: "percent"), .literal("% off")]),
+		("%(name)@ and %@", [.string(index: 0, name: "name"), .literal(" and "), .string(index: 1)]),
+		("%(count)lld in %#@rooms@", [.integer(index: 0, name: "count"), .literal(" in "), .substitution(name: "rooms")]),
 	] as [(String, [Template.Segment])])
 	func parses(text: String, segments: [Template.Segment]) throws {
 		let template = try parse(text)
@@ -66,7 +68,7 @@ struct TemplateTests {
 	func unicode() throws {
 		let template = try parse("Größe: ½ Tag – „%@“")
 
-		#expect(template.segments == [.literal("Größe: ½ Tag – „"), .string(position: nil), .literal("“")])
+		#expect(template.segments == [.literal("Größe: ½ Tag – „"), .string(index: 0), .literal("“")])
 	}
 
 	// MARK: Rejected syntax
@@ -116,9 +118,9 @@ struct TemplateTests {
 
 	@Test("Named and unnamed placeholders are different segments")
 	func namedSegmentsDiffer() {
-		#expect(Template.Segment.string(position: 1, name: "foo") != .string(position: 1))
-		#expect(Template.Segment.string(position: 1, name: "foo") != .string(position: 1, name: "bar"))
-		#expect(Template.Segment.string(position: nil, name: "count") != .integer(position: nil, name: "count"))
+		#expect(Template.Segment.string(index: 0, name: "foo") != .string(index: 0))
+		#expect(Template.Segment.string(index: 0, name: "foo") != .string(index: 0, name: "bar"))
+		#expect(Template.Segment.string(index: 0, name: "count") != .integer(index: 0, name: "count"))
 	}
 
 	@Test("Rejects mixing positional and sequential named arguments")
