@@ -26,9 +26,11 @@ public struct Table: Sendable {
 	/// The plural rules of each catalog language.
 	let plurals: [String: Plural]
 
+	/// Loads a catalog that `Package.swift` declares with `.copy`. With `.process` or no rule, the build
+	/// compiles it on macOS, and the bundle doesn't have the original.
 	public init(name: String, bundle: Bundle) {
 		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
-			fatalError("String catalog '\(name).xcstrings' not found in \(bundle.bundlePath)")
+			fatalError("String catalog '\(name).xcstrings' not found in \(bundle.bundlePath). Declare it with .copy in Package.swift.")
 		}
 
 		do {

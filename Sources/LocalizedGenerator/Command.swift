@@ -17,16 +17,16 @@ struct Command {
 			fail("Usage: LocalizedGenerator <catalog> <Swift file>")
 		}
 
-		let catalogFilePath = CommandLine.arguments[1]
-		let swiftFilePath = CommandLine.arguments[2]
+		let input = CommandLine.arguments[1]
+		let output = CommandLine.arguments[2]
 
 		do {
-			let swiftFileUrl = URL(filePath: swiftFilePath)
-			let catalogFileUrl = URL(filePath: catalogFilePath)
-			try generate(from: catalogFileUrl, to: swiftFileUrl)
+			let swift = URL(filePath: output)
+			let catalog = URL(filePath: input)
+			try generate(from: catalog, to: swift)
 
 		} catch {
-			fail("\(catalogFilePath): error: \(error.localizedDescription)")
+			fail("\(input): error: \(error.localizedDescription)")
 		}
 	}
 

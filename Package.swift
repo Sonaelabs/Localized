@@ -15,6 +15,13 @@ let package = Package(
 				"Localized",
 			],
 		),
+
+		.plugin(
+			name: "LocalizedPlugin",
+			targets: [
+				"LocalizedPlugin",
+			],
+		),
 	],
 
 	targets: [
@@ -26,6 +33,14 @@ let package = Package(
 			name: "LocalizedGenerator",
 			dependencies: [
 				"Localized",
+			],
+		),
+
+		.plugin(
+			name: "LocalizedPlugin",
+			capability: .buildTool(),
+			dependencies: [
+				"LocalizedGenerator",
 			],
 		),
 
@@ -43,6 +58,19 @@ let package = Package(
 			name: "LocalizedGeneratorTests",
 			dependencies: [
 				"LocalizedGenerator",
+			],
+		),
+
+		.testTarget(
+			name: "LocalizedPluginTests",
+			dependencies: [
+				"Localized",
+			],
+			resources: [
+				.copy("Texts.xcstrings"),
+			],
+			plugins: [
+				"LocalizedPlugin",
 			],
 		),
 	],
