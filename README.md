@@ -27,7 +27,7 @@ Localized selects plural variants with CLDR's cardinal plural rules, for integer
 
 | File | Contents |
 |---|---|
-| `Sources/Localized/Plural.swift` | The rules as closures, and the lookup from a language to its rule |
+| `Sources/Localized/Plural.swift` | The rules as closures, and the lookup from a language to its rules |
 | `Tests/LocalizedTests/Resources/plurals.json` | CLDR's rules and samples, used by the tests only |
 | `Tests/LocalizedTests/Support/CLDR.swift` | Reads `plurals.json` and its `@integer` samples |
 | `Tests/LocalizedTests/PluralTests.swift` | Checks every rule against CLDR |
@@ -36,11 +36,12 @@ The current data is CLDR 49 (cldr-json tag `49.0.0`).
 
 ### How the rules are organized
 
-- **One closure per distinct integer rule.** Locales whose rules select the same category for every integer share one rule, even where CLDR writes the conditions differently (they often differ only for decimals).
-- **Names** describe what the members share: the categories when that's unambiguous (`onlyOther`, `oneOther`, `oneTwoOther`), a language family (`eastSlavic`, `serboCroatian`, `romanceOne`), or a representative language (`hindi`, `polish`). The doc comment of each rule lists all its locales.
-- **`rules`** maps every CLDR language code to its rule, in the order of `plurals.json`.
-- **`exceptions`** holds locales whose rule differs from their language's. Currently only `pt-PT`. CLDR's plural-specific parent locales are empty, so other regions use their language's rule (`pt-AO` → `pt`). A table applies the rule of the catalog language it picked, so `pt-AO` reading `pt-PT` text uses `pt-PT`'s rule.
-- **`Plural.Rule.rule(for:)`** returns `nil` for languages CLDR has no rule for. The caller decides the fallback; selecting `.other` matches ICU and Apple's behaviour.
+- **One closure per category.** A `Plural` holds the rules of a language: for each category except `other`, whether an integer belongs to it. At most one of them holds for an integer; if none does, it's `other`.
+- **Shared rules.** Languages that select the same category for every integer share one `Plural`, even where CLDR writes the conditions differently (they often differ only for decimals).
+- **Names** describe what the members share: the categories when that's unambiguous (`onlyOther`, `oneOther`, `oneTwoOther`), a language family (`eastSlavic`, `serboCroatian`, `romanceOne`), or a representative language (`hindi`, `polish`). The doc comment of each lists all its locales.
+- **`languages`** maps every CLDR language code to its rules, in the order of `plurals.json`.
+- **`exceptions`** holds locales whose rules differ from their language's. Currently only `pt-PT`. CLDR's plural-specific parent locales are empty, so other regions use their language's rules (`pt-AO` → `pt`). A table applies the rules of the catalog language it picked, so `pt-AO` reading `pt-PT` text uses `pt-PT`'s rules.
+- **`Plural(language:)`** returns `nil` for languages CLDR has no rules for. The caller decides the fallback; selecting `.other` matches ICU and Apple's behaviour.
 
 ### Updating CLDR
 
@@ -55,7 +56,7 @@ The current data is CLDR 49 (cldr-json tag `49.0.0`).
 3. Check `cldr-core/supplemental/parentLocales.json` of the same release: if its `plurals` block is no longer empty, the listed locales need entries in `exceptions`.
 4. Run the tests. `PluralTests` reports what changed:
    - **A sample selects the wrong category:** a rule changed. Fix the closure, or split the group if only some of its locales changed.
-   - **A locale has no rule:** CLDR added a language. Add it to `rules`, with an existing rule or a new one.
+   - **A locale has no rules:** CLDR added a language. Add it to `languages`, with existing rules or new ones.
    - **`available` fails while `samples` passes:** the lookup, not a rule, disagrees with CLDR for one of Foundation's identifiers.
 5. Update `NOTICE.md` if the license text or the source changed.
 6. Commit the data and the code together, with the CLDR version in the message. The diff of `plurals.json` shows what CLDR changed, and the diff of `Plural.swift` shows the response.

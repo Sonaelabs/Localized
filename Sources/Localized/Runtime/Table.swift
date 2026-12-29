@@ -17,14 +17,14 @@ public struct Table: Sendable {
 	/// The translations of each key by language, without empty ones.
 	private let strings: [String: Catalog.Entry.Localizations]
 
-	/// The names of the languages in the catalog, by language with its script and region.
-	private let names: [Locale.Language: String]
+	/// The languages the catalog has.
+	let catalogLanguages: Catalog.Languages
 
 	/// The names of the catalog's languages for each reader's language in `readers`, best first.
 	let languages: [Locale.Language: [String]]
 
-	/// The plural rule of each catalog language.
-	let rules: [String: Plural.Rule]
+	/// The plural rules of each catalog language.
+	let plurals: [String: Plural]
 
 	public init(name: String, bundle: Bundle) {
 		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
@@ -48,12 +48,12 @@ public struct Table: Sendable {
 			(entry.localizations ?? [:]).filter { !$0.value.isEmpty }
 		}
 
-		let names = Self.names(of: catalog)
-		self.names = names
-		self.languages = Self.readers.mapValues { Self.names(for: $0, in: names) }
+		let catalogLanguages = Catalog.Languages(of: catalog)
+		self.catalogLanguages = catalogLanguages
+		self.languages = Self.readers.mapValues { catalogLanguages.names(for: $0) }
 
-		self.rules = catalog.languages.reduce(into: [:]) { rules, key in
-			rules[key] = Plural.Rule.rule(for: Locale.Language(identifier: key))
+		self.plurals = catalog.languages.reduce(into: [:]) { plurals, key in
+			plurals[key] = Plural(language: Locale.Language(identifier: key))
 		}
 	}
 
@@ -94,29 +94,15 @@ extension Table {
 
 	/// The names of the catalog's languages for a reader's language, best first.
 	private func languages(for reader: Locale.Language) -> [String] {
-		// Foundation doesn't list unusual combinations, such as "ja-DE".
-		languages[reader] ?? resolve(reader)
-	}
-
-	/// Finds the languages without the prepared ones in `languages`, which takes much longer.
-	func resolve(_ reader: Locale.Language) -> [String] {
-		Self.names(for: Self.parents(from: reader), in: names)
-	}
-
-	private static func names(for parents: some Sequence<Locale.Language>, in names: [Locale.Language: String]) -> [String] {
-		parents.reduce(into: []) { result, parent in
-			// "zh-Hans" and its parent "zh" are the same language.
-			if let name = names[parent], name != result.last {
-				result.append(name)
-			}
-		}
+		// Foundation doesn't list unusual combinations, such as "ja-DE". Resolving takes much longer.
+		languages[reader] ?? catalogLanguages.resolve(reader)
 	}
 
 	/// The languages of all locales that Foundation knows, with their parents. Shared by all tables.
 	private static let readers: [Locale.Language: [Locale.Language]] = {
 		Locale.availableIdentifiers.sorted().reduce(into: [:]) { readers, identifier in
 			let language = Locale(identifier: identifier).language
-			let parents = Array(parents(from: language))
+			let parents = Array(Catalog.Languages.parents(from: language))
 			readers[language] = parents
 
 			// The same language with its script and region, which some clients send: "zh-Hans-CN".
@@ -128,32 +114,11 @@ extension Table {
 			// The same language without its script, if that's the default one: "zh-CN".
 			// On Linux, Foundation only lists "zh-Hans-CN".
 			let short = Locale.Language(languageCode: language.languageCode, region: language.region)
-			if readers[short] == nil, maximal(short) == parents.first {
-				readers[short] = Array(Self.parents(from: short))
+			if readers[short] == nil, Catalog.Languages.maximal(short) == parents.first {
+				readers[short] = Array(Catalog.Languages.parents(from: short))
 			}
 		}
 	}()
-
-	/// `language` and its parents, as Foundation defines them, with every component filled in.
-	private static func parents(from language: Locale.Language) -> some Sequence<Locale.Language> {
-		sequence(first: language) { language in
-			// The last one, "root", is its own parent.
-			language.parent.flatMap { $0 == language ? nil : $0 }
-		}
-		.lazy.map(maximal)
-	}
-
-	/// The languages as keys, so that every spelling finds them.
-	private static func names(of catalog: Catalog) -> [Locale.Language: String] {
-		// If a catalog has both "pt" and "pt-BR", the shorter one wins.
-		Dictionary(catalog.languages.sorted().map { (maximal(Locale.Language(identifier: $0)), $0) }) { first, _ in first }
-	}
-
-	/// The language with its default script and region: "pt" and "pt-BR" both become "pt-Latn-BR".
-	/// `Locale.Language` compares its components as written, so they'd be different languages.
-	private static func maximal(_ language: Locale.Language) -> Locale.Language {
-		Locale.Language(identifier: language.maximalIdentifier)
-	}
 }
 
 // MARK: - Rendering
@@ -161,23 +126,23 @@ extension Table {
 extension Table {
 
 	/// - Parameters:
-	///   - language: The catalog language of `localization`. Its rule selects plurals: `pt-AO` reads
-	///     pt-PT text, whose variants were written for pt-PT's rule.
+	///   - language: The catalog language of `localization`. Its rules select plurals: `pt-AO` reads
+	///     pt-PT text, whose variants were written for pt-PT's rules.
 	///   - locale: Formats the integers.
 	private func render(_ localization: Catalog.Localization, language: String, locale: Locale, arguments: [Argument]) -> String {
-		let rule = rules[language]
+		let plural = plurals[language]
 
 		switch localization {
 			case .plain(let template):
-				return render(template, substitutions: [:], rule: rule, locale: locale, arguments: arguments)
+				return render(template, substitutions: [:], plural: plural, locale: locale, arguments: arguments)
 
 			case .plural(let templates):
 				let count = count(in: templates, arguments: arguments)
-				let template = variant(of: templates, for: count, rule: rule)
-				return render(template, substitutions: [:], rule: rule, locale: locale, arguments: arguments)
+				let template = variant(of: templates, for: count, plural: plural)
+				return render(template, substitutions: [:], plural: plural, locale: locale, arguments: arguments)
 
 			case .substituted(let template, let substitutions):
-				return render(template, substitutions: substitutions, rule: rule, locale: locale, arguments: arguments)
+				return render(template, substitutions: substitutions, plural: plural, locale: locale, arguments: arguments)
 		}
 	}
 
@@ -185,7 +150,7 @@ extension Table {
 	private func render(
 		_ template: Template,
 		substitutions: [String: Catalog.Substitution],
-		rule: Plural.Rule?,
+		plural: Plural?,
 		locale: Locale,
 		arguments: [Argument],
 		argument: Int? = nil
@@ -210,8 +175,8 @@ extension Table {
 					}
 
 					let count = integer(at: substitution.argNum - 1, in: arguments)
-					let variant = variant(of: substitution.templates, for: count, rule: rule)
-					output += render(variant, substitutions: [:], rule: rule, locale: locale, arguments: arguments, argument: count)
+					let variant = variant(of: substitution.templates, for: count, plural: plural)
+					output += render(variant, substitutions: [:], plural: plural, locale: locale, arguments: arguments, argument: count)
 
 				case .argument:
 					guard let argument else {
@@ -231,19 +196,19 @@ extension Table {
 extension Table {
 
 	/// An explicit `zero` first, then the CLDR category, then `other`.
-	private func variant(of templates: [Plural: Template], for count: Int, rule: Plural.Rule?) -> Template {
+	private func variant(of templates: [Plural.Category: Template], for count: Int, plural: Plural?) -> Template {
 		if count == 0, let zero = templates[.zero] {
 			return zero
 		}
 
-		let category = rule?.category(for: count) ?? .other
+		let category = plural?.category(for: count) ?? .other
 
 		// The decoder guarantees `other`.
 		return templates[category] ?? templates[.other]!
 	}
 
 	/// The integer that selects the variant: the first `%lld` in `other`.
-	private func count(in templates: [Plural: Template], arguments: [Argument]) -> Int {
+	private func count(in templates: [Plural.Category: Template], arguments: [Argument]) -> Int {
 		for case .integer(let index, _) in templates[.other]?.segments ?? [] {
 			return integer(at: index, in: arguments)
 		}

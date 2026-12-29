@@ -32,6 +32,12 @@ struct ValidationTests {
 		#expect(try issues(["en": Fixture.plain(""), "de": Fixture.plain("Hallo %@")]).isEmpty)
 	}
 
+	@Test("Keys without text in the source language aren't checked")
+	func withoutSource() throws {
+		#expect(try issues(["de": Fixture.plain("%arg")]).isEmpty)
+		#expect(try issues(["en": Fixture.plain(""), "de": Fixture.plain("%arg")]).isEmpty)
+	}
+
 	@Test("Translations may reorder and leave out arguments")
 	func reordered() throws {
 		#expect(try issues(["en": Fixture.plain("%1$@ has %2$lld"), "de": Fixture.plain("%2$lld für %1$@"), "ja": Fixture.plain("%2$lld")]).isEmpty)

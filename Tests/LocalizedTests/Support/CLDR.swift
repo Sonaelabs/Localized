@@ -19,7 +19,7 @@ enum CLDR {
 		let identifier: String
 
 		/// The integers CLDR lists for each category, e.g. `.few: [2, 3, 4, 22, …]`.
-		let samples: [Plural: [Int]]
+		let samples: [Plural.Category: [Int]]
 
 		var testDescription: String { identifier }
 	}
@@ -89,11 +89,11 @@ enum CLDR {
 	// MARK: Samples
 
 	/// `["pluralRule-count-one": "i = 1 and v = 0 @integer 1", …]` → `[.one: [1], …]`
-	private static func samples(from rules: [String: String]) -> [Plural: [Int]] {
-		var samples: [Plural: [Int]] = [:]
+	private static func samples(from rules: [String: String]) -> [Plural.Category: [Int]] {
+		var samples: [Plural.Category: [Int]] = [:]
 
 		for (key, rule) in rules {
-			guard let category = Plural(rawValue: String(key.dropFirst("pluralRule-count-".count))) else {
+			guard let category = Plural.Category(rawValue: String(key.dropFirst("pluralRule-count-".count))) else {
 				fatalError("Unknown plural category in '\(key)'")
 			}
 			let integers = integers(in: rule)

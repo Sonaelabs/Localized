@@ -5,7 +5,7 @@
 
 extension Catalog {
 
-	/// A mistake in a string that decodes, but can't be rendered correctly for some language or count.
+	/// A problem in a string that decodes, but can't be shown correctly for some language or count.
 	package struct Issue: Hashable, Sendable, CustomStringConvertible {
 		package let key: String
 
@@ -22,8 +22,9 @@ extension Catalog {
 	/// All mistakes in the catalog, sorted by key and language. For the code generator: tables don't
 	/// check their catalog.
 	///
-	/// Missing and empty translations aren't mistakes, in any language and for any plural variant. A
-	/// translation may also leave out an argument, but not add one or change its type.
+	/// Missing and empty texts aren't mistakes, see `missingTexts`. A translation may also leave out an
+	/// argument, but not add one or change its type. Keys without text in the source language aren't
+	/// checked.
 	package var issues: [Issue] {
 		strings.sorted { $0.key < $1.key }.flatMap { issues(of: $0.value, key: $0.key) }
 	}
@@ -32,6 +33,10 @@ extension Catalog {
 		let localizations = (entry.localizations ?? [:])
 			.filter { !$0.value.isEmpty }
 			.sorted { $0.key < $1.key }
+
+		guard localizations.contains(where: { $0.key == sourceLanguage }) else {
+			return []
+		}
 
 		var issues: [Issue] = []
 		var signatures: [String: Signature] = [:]
@@ -98,8 +103,8 @@ private struct Signature {
 		}
 	}
 
-	private mutating func read(_ templates: [Plural: Template], isSubstitution: Bool = false) {
-		for category in Plural.allCases {
+	private mutating func read(_ templates: [Plural.Category: Template], isSubstitution: Bool = false) {
+		for category in Plural.Category.allCases {
 			if let template = templates[category] {
 				read(template, isSubstitution: isSubstitution)
 			}

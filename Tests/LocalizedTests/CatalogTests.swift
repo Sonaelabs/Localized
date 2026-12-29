@@ -229,7 +229,7 @@ extension Catalog.Localization {
 		return template
 	}
 
-	var pluralTemplates: [Plural: Template]? {
+	var pluralTemplates: [Plural.Category: Template]? {
 		guard case .plural(let templates) = self else { return nil }
 		return templates
 	}

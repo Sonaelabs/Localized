@@ -27,7 +27,7 @@ struct FallbackTests {
 
 	@Test("Plurals use the rule of the text's language, not the locale's")
 	func ruleOfText() throws {
-		let variants: KeyValuePairs<Plural, String> = [.one: "one", .other: "other %lld"]
+		let variants: KeyValuePairs<Plural.Category, String> = [.one: "one", .other: "other %lld"]
 		let european = try table(["k": ["en": Fixture.plural(variants), "pt-PT": Fixture.plural(variants)]])
 		let both = try table(["k": ["en": Fixture.plural(variants), "pt-PT": Fixture.plural(variants), "pt-BR": Fixture.plural(variants)]])
 
@@ -84,7 +84,7 @@ struct FallbackTests {
 		let mismatches = Locale.availableIdentifiers.filter { identifier in
 			let language = Locale(identifier: identifier).language
 			let maximal = Locale.Language(identifier: language.maximalIdentifier)
-			let expected = table.resolve(language)
+			let expected = table.catalogLanguages.resolve(language)
 
 			return table.languages[language] != expected || table.languages[maximal] != expected
 		}
@@ -99,7 +99,7 @@ struct FallbackTests {
 			let language = Locale(identifier: identifier).language
 			let short = Locale.Language(languageCode: language.languageCode, region: language.region)
 
-			return short.maximalIdentifier == language.maximalIdentifier && table.languages[short] != table.resolve(short)
+			return short.maximalIdentifier == language.maximalIdentifier && table.languages[short] != table.catalogLanguages.resolve(short)
 		}
 
 		#expect(mismatches.isEmpty, "\(mismatches.count): \(mismatches.prefix(20))")

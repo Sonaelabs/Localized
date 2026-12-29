@@ -6,7 +6,7 @@
 extension Catalog {
 
 	package struct Substitution: Decodable, Sendable {
-		package typealias Templates = [Plural: Template]
+		package typealias Templates = [Plural.Category: Template]
 
 		private enum CodingKeys: String, CodingKey {
 			case argNum

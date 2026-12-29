@@ -12,7 +12,7 @@ extension Catalog {
 		case plain(Template)
 
 		/// Templates per plural category; `other` is always present.
-		case plural([Plural: Template])
+		case plural([Plural.Category: Template])
 
 		/// A template with `%#@name@` placeholders, each filled from a substitution.
 		case substituted(Template, substitutions: [String: Substitution])

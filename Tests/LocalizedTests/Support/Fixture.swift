@@ -43,16 +43,16 @@ enum Fixture {
 	}
 
 	/// The JSON of a plural localization.
-	static func plural(_ variants: KeyValuePairs<Plural, String>) -> String {
+	static func plural(_ variants: KeyValuePairs<Plural.Category, String>) -> String {
 		#"{ "variations": \#(variations(variants)) }"#
 	}
 
 	/// The JSON of a localization with one substitution.
-	static func substituted(_ value: String, name: String, argNum: Int = 1, _ variants: KeyValuePairs<Plural, String>) -> String {
+	static func substituted(_ value: String, name: String, argNum: Int = 1, _ variants: KeyValuePairs<Plural.Category, String>) -> String {
 		#"{ "stringUnit": { "state": "translated", "value": "\#(value)" }, "substitutions": { "\#(name)": { "argNum": \#(argNum), "formatSpecifier": "lld", "variations": \#(variations(variants)) } } }"#
 	}
 
-	private static func variations(_ variants: KeyValuePairs<Plural, String>) -> String {
+	private static func variations(_ variants: KeyValuePairs<Plural.Category, String>) -> String {
 		let variants = variants.map { #""\#($0.rawValue)": \#(plain($1))"# }.joined(separator: ", ")
 		return #"{ "plural": { \#(variants) } }"#
 	}

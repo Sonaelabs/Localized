@@ -14,6 +14,9 @@ package struct Catalog: Decodable, Sendable {
 		package let comment: String?
 
 		package let localizations: Localizations?
+
+		/// `false` if the key is marked "Don't translate" in Xcode, otherwise missing.
+		package let shouldTranslate: Bool?
 	}
 
 	// MARK: -

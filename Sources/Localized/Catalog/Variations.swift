@@ -4,7 +4,7 @@
 //
 
 struct Variations: Decodable {
-	private typealias Variants = [Plural: Variant]
+	private typealias Variants = [Plural.Category: Variant]
 
 	private struct AnyCodingKey: CodingKey {
 		let stringValue: String
@@ -29,7 +29,7 @@ struct Variations: Decodable {
 		let stringUnit: Template
 	}
 
-	let templates: [Plural: Template]
+	let templates: [Plural.Category: Template]
 
 	init(from decoder: any Decoder) throws {
 		// JSONDecoder ignores unknown keys; anything but `plural` (e.g. `device`) must fail instead.
