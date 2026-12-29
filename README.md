@@ -21,6 +21,101 @@ Pin to an exact revision. Never track `main`.
 )
 ```
 
+## Usage
+
+`LocalizedPlugin` generates Swift code for the string catalogs of a target, so that a missing key or a wrong argument is a compile error.
+
+### Setup
+
+Add the plugin to the target, and declare each catalog with `.copy`:
+
+```swift
+.executableTarget(
+    name: "App",
+    dependencies: [
+        .product(name: "Localized", package: "localized"),
+    ],
+    resources: [
+        .copy("Resources/Texts.xcstrings"),
+    ],
+    plugins: [
+        .plugin(name: "LocalizedPlugin", package: "localized"),
+    ]
+)
+```
+
+- **Use `.copy` with the path of the file.** With `.process` or no rule, the build compiles the catalog on macOS, and the app stops when it uses the first text. With the path of a folder, the plugin doesn't find the catalogs in it.
+- **Use `exclude` for catalogs that aren't ready.** SwiftPM treats every catalog in a target as a resource, so the plugin also generates code for those that aren't declared.
+- **Don't name a Swift file of the target like a catalog.** The code for `Texts.xcstrings` is in `Texts.swift`, and a target can't have two files with the same name.
+
+### Example
+
+A catalog `Texts.xcstrings` with these English texts, translated into German:
+
+| Key | Text |
+|---|---|
+| `login.title` | `Log in` |
+| `greeting` | `Hello %(name)@` |
+| `rooms` | `%lld room` / `%lld rooms` |
+
+```swift
+import Foundation
+import Localized
+
+Locale(identifier: "de").withScope {
+    String.localized.texts.loginTitle            // "Anmelden"
+    String.localized.texts.greeting(name: "Ada") // "Hallo Ada"
+    String.localized.texts.rooms(2)              // "2 Räume"
+}
+```
+
+`withScope` sets the locale once per request or job. Texts read outside of it stop debug builds, and are English in release builds.
+
+If a text isn't translated, readers get the one from the parent language (`es-MX` → `es-419` → `es`), and then the one in the catalog's source language.
+
+### Names
+
+Names follow the ones Xcode generates. The code is internal to the target.
+
+| In the catalog | In Swift |
+|---|---|
+| Catalog `Texts`, `my-texts` | `String.localized.texts`, `String.localized.myTexts` |
+| Key `login.title`, `login_title`, `Login title` | `loginTitle` |
+| Key `URLSession` | `urlsession` |
+| Key `%lld items` | `items` |
+| `%@`, `%lld` | `_ arg1: String`, `_ arg1: Int` |
+| `%(user_name)@`, `%(count)lld` | `userName: String`, `count: Int` |
+| `%#@rooms@` | `rooms: Int` |
+
+Names aren't checked. The compiler reports two keys with the same name, and names that Swift doesn't allow, such as `class` or `404`.
+
+Only the text in the source language decides which parameters there are. Translations can reorder them (`%2$@`) or leave them out.
+
+### Warnings
+
+The build shows what's wrong in a catalog, with the line of the key or language:
+
+```
+Texts.xcstrings:7: warning: 'greeting' (de): The translation is empty
+```
+
+These are the most common ones:
+
+| Warning | Meaning |
+|---|---|
+| The source text is missing / empty | No code is generated for the key. |
+| The translation is missing / empty | Neither the language nor one of its parents has the text. Readers get the source language. |
+| The plural variant 'few' is missing | The language needs this variant. Readers get `other`. |
+| The plural variant 'few' is empty | Readers see an empty text. |
+| Argument 2 is skipped, so its type is unknown | The source text uses `%1$@` and `%3$@`, but not argument 2. No code is generated for the key. |
+| Argument 1 is a string, but an integer in en | The translation uses a different type than the source text. Debug builds stop when they show it, release builds show a gap or 0. |
+| Argument 2 doesn't exist in en | The translation uses an argument that the source text doesn't have. Same consequence. |
+
+- A translation is expected in every language that the catalog contains, except for keys marked "Don't translate".
+- Warnings never stop the build. They only appear when a catalog changed or in a clean build, such as on CI.
+- On Linux, SwiftPM adds a warning of its own for each catalog, which you can ignore: "no rule to process file … of type 'text.json.xcstrings'".
+- A catalog that can't be read is an error. That includes placeholders other than `%@`, `%lld`, their named and positional forms, `%#@name@`, `%arg` and `%%`. For example, `%d` isn't supported.
+
 ## Plural rules
 
 Localized selects plural variants with CLDR's cardinal plural rules, for integers only. Fractions never select a variant: format them with Foundation and pass them as strings.
