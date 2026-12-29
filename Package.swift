@@ -22,7 +22,7 @@ let package = Package(
 			name: "Localized",
 		),
 
-		.target(
+		.executableTarget(
 			name: "LocalizedGenerator",
 			dependencies: [
 				"Localized",
