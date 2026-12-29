@@ -22,9 +22,9 @@ extension Catalog {
 	/// All mistakes in the catalog, sorted by key and language. For the code generator: tables don't
 	/// check their catalog.
 	///
-	/// Missing and empty texts aren't mistakes, see `missingTexts`. A translation may also leave out an
-	/// argument, but not add one or change its type. Keys without text in the source language aren't
-	/// checked.
+	/// Missing and empty texts aren't mistakes, see `missingTexts`. A translation may also reorder and
+	/// leave out arguments, but not add one or change its type. Keys without text in the source language
+	/// aren't checked.
 	package var issues: [Issue] {
 		strings.sorted { $0.key < $1.key }.flatMap { issues(of: $0.value, key: $0.key) }
 	}
@@ -45,6 +45,12 @@ extension Catalog {
 			let signature = Signature(of: localization)
 			signatures[language] = signature
 			issues += signature.problems.map { Issue(key: key, language: language, reason: $0) }
+
+			// Translations may leave out arguments. An undefined substitution also leaves a gap, but is
+			// already reported.
+			if language == sourceLanguage, signature.problems.isEmpty, let skipped = signature.skipped {
+				issues.append(Issue(key: key, language: language, reason: "Argument \(skipped + 1) is skipped, so its type is unknown"))
+			}
 		}
 
 		guard let source = signatures[sourceLanguage] else {
@@ -52,9 +58,10 @@ extension Catalog {
 		}
 
 		for (language, _) in localizations where language != sourceLanguage {
-			for (index, kind) in (signatures[language]?.arguments ?? [:]).sorted(by: { $0.key < $1.key }) {
+			for (index, parameter) in (signatures[language]?.parameters ?? [:]).sorted(by: { $0.key < $1.key }) {
+				let kind = parameter.kind
 				let reason: String
-				switch source.arguments[index] {
+				switch source.parameters[index]?.kind {
 					case kind: continue
 					case let expected?: reason = "Argument \(index + 1) is \(kind.rawValue), but \(expected.rawValue) in \(sourceLanguage)"
 					case nil: reason = "Argument \(index + 1) doesn't exist in \(sourceLanguage)"
@@ -64,92 +71,5 @@ extension Catalog {
 		}
 
 		return issues
-	}
-}
-
-// MARK: - Signature
-
-/// The arguments one localization reads.
-private struct Signature {
-
-	enum Kind: String {
-		case string = "a string"
-		case integer = "an integer"
-	}
-
-	/// The type of each argument by its 0-based index.
-	private(set) var arguments: [Int: Kind] = [:]
-
-	/// Problems within the localization.
-	private(set) var problems: [String] = []
-
-	init(of localization: Catalog.Localization) {
-		switch localization {
-			case .plain(let template):
-				read(template)
-
-			case .plural(let templates):
-				read(templates)
-
-				let hasInteger = templates[.other]?.segments.contains { segment in
-					if case .integer = segment { true } else { false }
-				}
-				if hasInteger != true {
-					report("The plural variant 'other' has no %lld, so nothing selects the variant")
-				}
-
-			case .substituted(let template, let substitutions):
-				read(template, substitutions: substitutions)
-		}
-	}
-
-	private mutating func read(_ templates: [Plural.Category: Template], isSubstitution: Bool = false) {
-		for category in Plural.Category.allCases {
-			if let template = templates[category] {
-				read(template, isSubstitution: isSubstitution)
-			}
-		}
-	}
-
-	private mutating func read(_ template: Template, substitutions: [String: Catalog.Substitution] = [:], isSubstitution: Bool = false) {
-		for segment in template.segments {
-			switch segment {
-				case .literal:
-					break
-
-				case .string(let index, _):
-					add(.string, at: index)
-
-				case .integer(let index, _):
-					add(.integer, at: index)
-
-				case .substitution(let name):
-					guard let substitution = substitutions[name] else {
-						report("The substitution '\(name)' isn't defined")
-						continue
-					}
-					add(.integer, at: substitution.argNum - 1)
-					read(substitution.templates, isSubstitution: true)
-
-				case .argument:
-					if !isSubstitution {
-						report("%arg is used outside a substitution")
-					}
-			}
-		}
-	}
-
-	private mutating func add(_ kind: Kind, at index: Int) {
-		if let existing = arguments[index], existing != kind {
-			report("Argument \(index + 1) is used as both a string and an integer")
-		} else {
-			arguments[index] = kind
-		}
-	}
-
-	private mutating func report(_ problem: String) {
-		if !problems.contains(problem) {
-			problems.append(problem)
-		}
 	}
 }

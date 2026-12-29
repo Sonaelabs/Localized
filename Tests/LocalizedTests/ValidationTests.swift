@@ -79,6 +79,22 @@ struct ValidationTests {
 		#expect(try issues(["en": Fixture.plain("%arg rooms")]) == ["'k' (en): %arg is used outside a substitution"])
 	}
 
+	@Test("Reports arguments the source text skips", arguments: [
+		("%1$@ and %3$@", 2),
+		("%2$@", 1),
+		("%1$@ and %1000000$@", 2),
+	])
+	func skippedArgument(text: String, position: Int) throws {
+		#expect(try issues(["en": Fixture.plain(text)]) == ["'k' (en): Argument \(position) is skipped, so its type is unknown"])
+	}
+
+	@Test("Reports arguments a substitution skips")
+	func skippedBySubstitution() throws {
+		#expect(try issues(["en": Fixture.substituted("%#@rooms@", name: "rooms", argNum: 2, [.other: "%arg rooms"])]) == [
+			"'k' (en): Argument 1 is skipped, so its type is unknown",
+		])
+	}
+
 	// MARK: Between languages
 
 	@Test("Reports arguments of another type than in the source language")
