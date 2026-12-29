@@ -22,6 +22,13 @@ let package = Package(
 			name: "Localized",
 		),
 
+		.target(
+			name: "LocalizedGenerator",
+			dependencies: [
+				"Localized",
+			],
+		),
+
 		.testTarget(
 			name: "LocalizedTests",
 			dependencies: [
@@ -29,6 +36,13 @@ let package = Package(
 			],
 			resources: [
 				.copy("Resources"),
+			],
+		),
+
+		.testTarget(
+			name: "LocalizedGeneratorTests",
+			dependencies: [
+				"LocalizedGenerator",
 			],
 		),
 	],
