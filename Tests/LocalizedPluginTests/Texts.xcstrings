@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "greeting" : {
+      "comment" : "The first line of the start page.\n\nname: The person's first name.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {

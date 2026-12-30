@@ -87,6 +87,8 @@ Names follow the ones Xcode generates. The code is internal to the target.
 | `%(user_name)@`, `%(count)lld` | `userName: String`, `count: Int` |
 | `%#@rooms@` | `rooms: Int` |
 
+The comment of a key in the catalog becomes the doc comment of its property or method.
+
 Names aren't checked. The compiler reports two keys with the same name, and names that Swift doesn't allow, such as `class` or `404`.
 
 Only the text in the source language decides which parameters there are. Translations can reorder them (`%2$@`) or leave them out.
