@@ -28,7 +28,7 @@ struct Plural: ExpressibleByArrayLiteral, Sendable {
 	/// The rule of each category, except for `other`: it's for all integers without a rule.
 	let rules: [Rule]
 
-	init(arrayLiteral elements: Rule ...) {
+	init(arrayLiteral elements: Rule...) {
 		self.rules = elements
 	}
 
