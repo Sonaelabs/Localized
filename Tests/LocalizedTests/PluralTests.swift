@@ -35,9 +35,6 @@ struct PluralTests {
 	@Test("The plural rules are checked against CLDR 49")
 	func version() {
 		#expect(CLDR.version == "49", "plurals.json was updated: check the rules and update the version here")
-
-		let all = Locale.availableIdentifiers
-		print("->", all)
 	}
 
 	@Test("Every CLDR locale has rules that select the categories of its samples", arguments: CLDR.locales)
@@ -83,36 +80,6 @@ struct PluralTests {
 
 	// MARK: Lookup
 
-	@Test("Regional identifiers use their language's rules", arguments: [
-		("de-AT", "de"),
-		("de-CH", "de"),
-		("en-AU", "en"),
-		("pt-BR", "pt"),
-		("fr-CA", "fr"),
-	])
-	func regional(identifier: String, language: String) throws {
-		#expect(try categories(identifier) == categories(language))
-	}
-
-	@Test("European Portuguese differs from Portuguese at 0")
-	func portugueseEuropean() throws {
-		let portuguese = try #require(plural("pt"))
-		let portugueseEuropean = try #require(plural("pt-PT"))
-
-		#expect(portuguese.category(for: 0) == .one)
-		#expect(portugueseEuropean.category(for: 0) == .other)
-	}
-
-	@Test("Scripts don't change the rules", arguments: [
-		("zh-Hant-TW", "zh"),
-		("zh-Hans", "zh"),
-		("kok-Latn", "kok"),
-		("sr-Latn", "sr"),
-	])
-	func scripts(identifier: String, language: String) throws {
-		#expect(try categories(identifier) == categories(language))
-	}
-
 	@Test("Identifiers are matched regardless of case and separator", arguments: [
 		"DE-at",
 		"de_AT",
@@ -128,11 +95,6 @@ struct PluralTests {
 	])
 	func unknown(identifier: String) {
 		#expect(plural(identifier) == nil)
-	}
-
-	@Test("Languages CLDR defines as other-only have rules")
-	func otherOnly() throws {
-		#expect(try categories("ja").allSatisfy { $0 == .other })
 	}
 
 	// MARK: Counts

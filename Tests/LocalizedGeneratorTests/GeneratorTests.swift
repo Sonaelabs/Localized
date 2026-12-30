@@ -39,7 +39,7 @@ struct GeneratorTests {
 			import Localized
 
 			extension String.localized {
-				enum myTexts: Sendable {
+				enum myTexts {
 					private static let _table = Table(name: "my-texts", bundle: .module)
 
 					static func bookingMoved(_ arg1: String, studio: String) -> String { _table.localize("booking.moved", arguments: [.string(arg1), .string(studio)]) }

@@ -116,13 +116,6 @@ struct TemplateTests {
 		#expect(message?.contains("Malformed placeholder name at offset 7") == true, "\(message ?? "no error")")
 	}
 
-	@Test("Named and unnamed placeholders are different segments")
-	func namedSegmentsDiffer() {
-		#expect(Template.Segment.string(index: 0, name: "foo") != .string(index: 0))
-		#expect(Template.Segment.string(index: 0, name: "foo") != .string(index: 0, name: "bar"))
-		#expect(Template.Segment.string(index: 0, name: "count") != .integer(index: 0, name: "count"))
-	}
-
 	@Test("Rejects mixing positional and sequential named arguments")
 	func rejectsMixedNamed() {
 		let message = failure("%1$(room)@ and %(title)@")

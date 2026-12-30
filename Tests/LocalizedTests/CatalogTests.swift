@@ -124,8 +124,8 @@ struct CatalogRejectionTests {
 	private static let unit = #"{ "stringUnit": { "state": "translated", "value": "x" } }"#
 
 	/// Wraps one localization (the JSON for `en` of key `k`) in a complete catalog.
-	private func decode(localization: String, version: String = "1.0") throws -> Catalog {
-		let json = #"{ "sourceLanguage": "en", "version": "\#(version)", "strings": { "k": { "localizations": { "en": \#(localization) } } } }"#
+	private func decode(localization: String) throws -> Catalog {
+		let json = #"{ "sourceLanguage": "en", "version": "1.0", "strings": { "k": { "localizations": { "en": \#(localization) } } } }"#
 		return try JSONDecoder().decode(Catalog.self, from: Data(json.utf8))
 	}
 

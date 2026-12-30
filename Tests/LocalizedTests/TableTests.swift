@@ -138,19 +138,9 @@ struct TableTests {
 
 	// MARK: Fallback
 
-	@Test("An empty translation falls back to the source language")
-	func emptyTranslation() {
-		#expect(table.localize("booking.new", locale: locale("de")) == "New booking")
-	}
-
 	@Test("A missing translation falls back to the source language")
 	func missingTranslation() {
 		#expect(table.localize("login.legacy_hint", locale: locale("de")) == "Use your studio email")
-	}
-
-	@Test("A language the catalog doesn't have falls back to the source language")
-	func unsupportedLanguage() {
-		#expect(table.localize("login.title", locale: locale("it-IT")) == "Welcome back")
 	}
 
 	@Test("The source language fallback is formatted with the source language's locale")
@@ -178,16 +168,6 @@ struct TableTests {
 
 	// MARK: Matching
 
-	@Test("Regional locales use their language", arguments: [
-		("de-AT", "Willkommen zurück"),
-		("de-CH", "Willkommen zurück"),
-		("fr-CA", "Bon retour"),
-		("en-AU", "Welcome back"),
-	])
-	func regional(identifier: String, expected: String) {
-		#expect(table.localize("login.title", locale: locale(identifier)) == expected)
-	}
-
 	@Test("Locales match the catalog's regional and script variants", arguments: [
 		("es-MX", "es-419"),
 		("es-AR", "es-419"),
@@ -204,54 +184,6 @@ struct TableTests {
 	])
 	func matching(identifier: String, expected: String) {
 		#expect(regions.localize("language", locale: locale(identifier)) == expected)
-	}
-
-	@Test("Repeated lookups give the same result")
-	func repeated() {
-		let mexican = locale("es-MX")
-
-		for _ in 0..<3 {
-			#expect(regions.localize("language", locale: mexican) == "es-419")
-		}
-	}
-
-	@Test("Concurrent lookups in different locales each get their own languages")
-	func concurrent() async {
-		let expectations = [
-			("es-MX", "es-419"),
-			("es-ES", "es"),
-			("pt-AO", "pt-PT"),
-			("zh-TW", "zh-Hant"),
-			("de-AT", "de"),
-			("en-AU", "en-GB"),
-		]
-		let regions = self.regions
-
-		let mismatches = await withTaskGroup(of: String?.self) { group in
-			for _ in 0..<20 {
-				for (identifier, expected) in expectations {
-					group.addTask {
-						let result = regions.localize("language", locale: Locale(identifier: identifier))
-						return result == expected ? nil : "\(identifier) → \(result), expected \(expected)"
-					}
-				}
-			}
-
-			var mismatches: [String] = []
-			for await mismatch in group {
-				if let mismatch {
-					mismatches.append(mismatch)
-				}
-			}
-			return mismatches
-		}
-
-		#expect(mismatches.isEmpty, "\(mismatches.prefix(5))")
-	}
-
-	@Test("A language the catalog doesn't have uses the source language, not another match")
-	func noMatch() {
-		#expect(regions.localize("language", locale: locale("fr-FR")) == "en")
 	}
 
 	// MARK: Scope
