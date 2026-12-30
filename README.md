@@ -73,6 +73,22 @@ Locale(identifier: "de").withScope {
 
 If a text isn't translated, readers get the one from the parent language (`es-MX` → `es-419` → `es`), and then the one in the catalog's source language.
 
+### Preferred languages
+
+`AcceptLanguageParser` finds the languages an app supports in the `Accept-Language` header of a browser, best one first:
+
+```swift
+let parser = AcceptLanguageParser(
+    supported: ["en", "de", "ja"].map(Locale.Language.init(identifier:))
+)
+
+let locales = parser.locales(from: "fr-FR, de-AT;q=0.8, en;q=0.5") // de-AT, en
+
+try await (locales.first ?? Locale(identifier: "en")).withScope { … }
+```
+
+Languages match by the same rules as in a catalog. The region comes from the header, so `de-AT` is German text with Austrian formatting. If nothing matches, the result is empty, and the app chooses the default.
+
 ### Names
 
 Names follow the ones Xcode generates. The code is internal to the target.
