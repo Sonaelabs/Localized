@@ -24,10 +24,8 @@ enum CLDR {
 		var testDescription: String { identifier }
 	}
 
-	/// The CLDR version of `plurals.json`.
 	static let version: String = file.supplemental.version.cldr
 
-	/// Every locale of `plurals.json`, sorted by identifier.
 	static let locales: [Locale] = file.supplemental.cardinal
 		.map { identifier, rules in
 			Locale(identifier: identifier, samples: samples(from: rules))

@@ -3,11 +3,7 @@
 // Released under the MIT License.
 //
 
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
 import Foundation
-#endif
 
 extension Locale {
 

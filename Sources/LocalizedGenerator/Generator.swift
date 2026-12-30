@@ -31,7 +31,7 @@ struct Generator {
 			import Localized
 
 			extension String.localized {
-				enum \(name.camelCased): Sendable {
+				enum \(name.camelCased) {
 					private static let _table = Table(name: \(name.debugDescription), bundle: .module)
 
 			\(members.map { "\t\t\($0)\n" }.joined())\

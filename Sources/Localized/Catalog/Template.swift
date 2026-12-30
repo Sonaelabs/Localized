@@ -24,13 +24,13 @@
 ///
 /// Numbers that don't drive plurals, dates, currency and lists are formatted
 /// by the caller and passed as strings.
-package struct Template: Decodable, Hashable, Sendable {
+struct Template: Decodable, Sendable {
 
 	private enum CodingKeys: String, CodingKey {
 		case value
 	}
 
-	package enum Segment: Hashable, Sendable {
+	enum Segment: Equatable, Sendable {
 		case literal(String)
 
 		/// The string at the 0-based `index` of the arguments.
@@ -46,9 +46,9 @@ package struct Template: Decodable, Hashable, Sendable {
 		case argument
 	}
 
-	package let segments: [Segment]
+	let segments: [Segment]
 
-	package init(from decoder: any Decoder) throws {
+	init(from decoder: any Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		let text = try container.decode(String.self, forKey: .value)
 
@@ -148,7 +148,6 @@ package struct Template: Decodable, Hashable, Sendable {
 				index = nameEnd + 1
 			}
 
-			// %@
 			if Self.matches("@", in: characters, at: index) {
 				flushLiteral()
 				segments.append(.string(index: argumentIndex(for: position), name: name))
@@ -156,7 +155,6 @@ package struct Template: Decodable, Hashable, Sendable {
 				continue
 			}
 
-			// %lld
 			if Self.matches("lld", in: characters, at: index) {
 				flushLiteral()
 				segments.append(.integer(index: argumentIndex(for: position), name: name))

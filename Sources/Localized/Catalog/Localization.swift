@@ -6,9 +6,8 @@
 extension Catalog {
 
 	/// One key in one language. Exactly one of three shapes.
-	package enum Localization: Decodable, Sendable {
+	enum Localization: Decodable, Sendable {
 
-		/// A single template.
 		case plain(Template)
 
 		/// Templates per plural category; `other` is always present.
@@ -23,7 +22,7 @@ extension Catalog {
 			case substitutions
 		}
 
-		package init(from decoder: any Decoder) throws {
+		init(from decoder: any Decoder) throws {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
 			let template = try container.decodeIfPresent(Template.self, forKey: .stringUnit)
 			let variations = try container.decodeIfPresent(Variations.self, forKey: .variations)
@@ -43,7 +42,7 @@ extension Catalog {
 
 		/// Whether there's no text: Xcode writes an empty value for a translation that isn't done yet.
 		/// For plurals, `other` decides, because it stands in for the rest.
-		package var isEmpty: Bool {
+		var isEmpty: Bool {
 			switch self {
 				case .plain(let template), .substituted(let template, _):
 					template.segments.isEmpty

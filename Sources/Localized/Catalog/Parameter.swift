@@ -6,7 +6,7 @@
 extension Catalog {
 
 	/// An argument that a key takes, for the code generator.
-	package struct Parameter: Hashable, Sendable {
+	package struct Parameter: Sendable {
 
 		package enum Kind: String, Sendable {
 			case string = "a string"

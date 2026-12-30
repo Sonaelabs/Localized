@@ -9,10 +9,7 @@ import Localized
 /// Messages about a catalog file, in the format that builds and Xcode show: `path:line: warning: text`.
 struct Diagnostics {
 
-	/// The path of the catalog file.
 	let path: String
-
-	/// The contents of the catalog file.
 	let data: Data
 
 	/// A warning for each mistake and each missing text.

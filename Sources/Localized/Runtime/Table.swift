@@ -17,7 +17,6 @@ public struct Table: Sendable {
 	/// The translations of each key by language, without empty ones.
 	private let strings: [String: Catalog.Entry.Localizations]
 
-	/// The languages the catalog has.
 	let catalogLanguages: Catalog.Languages
 
 	/// The names of the catalog's languages for each reader's language in `readers`, best first.

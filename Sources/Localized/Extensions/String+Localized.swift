@@ -6,5 +6,5 @@
 extension String {
 
 	/// A namespace for generated localizations
-	public enum localized: Sendable {}
+	public enum localized {}
 }

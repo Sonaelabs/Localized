@@ -9,7 +9,6 @@ struct Signature {
 	/// The arguments by their 0-based index.
 	private(set) var parameters: [Int: Catalog.Parameter] = [:]
 
-	/// Problems within the localization.
 	private(set) var problems: [String] = []
 
 	/// The 0-based index of the first argument that isn't used although a later one is: 1 for

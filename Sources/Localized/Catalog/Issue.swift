@@ -6,12 +6,9 @@
 extension Catalog {
 
 	/// A problem in a string that decodes, but can't be shown correctly for some language or count.
-	package struct Issue: Hashable, Sendable, CustomStringConvertible {
+	package struct Issue: Sendable, CustomStringConvertible {
 		package let key: String
-
-		/// The language of the localization.
 		package let language: String
-
 		package let reason: String
 
 		package var description: String {
@@ -30,46 +27,41 @@ extension Catalog {
 	}
 
 	private func issues(of entry: Entry, key: String) -> [Issue] {
+		guard let source = entry.localizations?[sourceLanguage], !source.isEmpty else {
+			return []
+		}
+
+		let expected = Signature(of: source).parameters
 		let localizations = (entry.localizations ?? [:])
 			.filter { !$0.value.isEmpty }
 			.sorted { $0.key < $1.key }
 
-		guard localizations.contains(where: { $0.key == sourceLanguage }) else {
-			return []
-		}
-
-		var issues: [Issue] = []
-		var signatures: [String: Signature] = [:]
-
-		for (language, localization) in localizations {
+		return localizations.flatMap { language, localization in
 			let signature = Signature(of: localization)
-			signatures[language] = signature
-			issues += signature.problems.map { Issue(key: key, language: language, reason: $0) }
+			var reasons = signature.problems
 
-			// Translations may leave out arguments. An undefined substitution also leaves a gap, but is
-			// already reported.
-			if language == sourceLanguage, signature.problems.isEmpty, let skipped = signature.skipped {
-				issues.append(Issue(key: key, language: language, reason: "Argument \(skipped + 1) is skipped, so its type is unknown"))
+			if language != sourceLanguage {
+				reasons += mismatches(of: signature.parameters, with: expected)
+			} else if reasons.isEmpty, let skipped = signature.skipped {
+				// Translations may leave out arguments. An undefined substitution also leaves a gap, but is
+				// already reported.
+				reasons.append("Argument \(skipped + 1) is skipped, so its type is unknown")
+			}
+
+			return reasons.map { Issue(key: key, language: language, reason: $0) }
+		}
+	}
+
+	/// Describes the arguments of a translation that the source language doesn't have, or has with another type.
+	private func mismatches(of parameters: [Int: Parameter], with expected: [Int: Parameter]) -> [String] {
+		parameters.sorted { $0.key < $1.key }.compactMap { index, parameter in
+			let kind = parameter.kind
+
+			return switch expected[index]?.kind {
+				case kind: nil
+				case let expected?: "Argument \(index + 1) is \(kind.rawValue), but \(expected.rawValue) in \(sourceLanguage)"
+				case nil: "Argument \(index + 1) doesn't exist in \(sourceLanguage)"
 			}
 		}
-
-		guard let source = signatures[sourceLanguage] else {
-			return issues
-		}
-
-		for (language, _) in localizations where language != sourceLanguage {
-			for (index, parameter) in (signatures[language]?.parameters ?? [:]).sorted(by: { $0.key < $1.key }) {
-				let kind = parameter.kind
-				let reason: String
-				switch source.parameters[index]?.kind {
-					case kind: continue
-					case let expected?: reason = "Argument \(index + 1) is \(kind.rawValue), but \(expected.rawValue) in \(sourceLanguage)"
-					case nil: reason = "Argument \(index + 1) doesn't exist in \(sourceLanguage)"
-				}
-				issues.append(Issue(key: key, language: language, reason: reason))
-			}
-		}
-
-		return issues
 	}
 }

@@ -133,7 +133,7 @@ The current data is CLDR 49 (cldr-json tag `49.0.0`).
 
 - **One closure per category.** A `Plural` holds the rules of a language: for each category except `other`, whether an integer belongs to it. At most one of them holds for an integer; if none does, it's `other`.
 - **Shared rules.** Languages that select the same category for every integer share one `Plural`, even where CLDR writes the conditions differently (they often differ only for decimals).
-- **Names** describe what the members share: the categories when that's unambiguous (`onlyOther`, `oneOther`, `oneTwoOther`), a language family (`eastSlavic`, `serboCroatian`, `romanceOne`), or a representative language (`hindi`, `polish`). The doc comment of each lists all its locales.
+- **Names** describe what the members share: the categories when that's unambiguous (`onlyOther`, `oneOther`, `oneTwoOther`), a language family (`eastSlavic`, `serboCroatian`, `romanceOne`), or a representative language (`hindi`, `polish`).
 - **`languages`** maps every CLDR language code to its rules, in the order of `plurals.json`.
 - **`exceptions`** holds locales whose rules differ from their language's. Currently only `pt-PT`. CLDR's plural-specific parent locales are empty, so other regions use their language's rules (`pt-AO` → `pt`). A table applies the rules of the catalog language it picked, so `pt-AO` reading `pt-PT` text uses `pt-PT`'s rules.
 - **`Plural(language:)`** returns `nil` for languages CLDR has no rules for. The caller decides the fallback; selecting `.other` matches ICU and Apple's behaviour.
@@ -164,5 +164,5 @@ Localized includes data from the Unicode CLDR project. See [NOTICE.md](NOTICE.md
 
 ## License
 
-[MIT](LICENSE) — you're free to use, copy, and modify this.
+[MIT](LICENSE.md) — you're free to use, copy, and modify this.
 The license grants you rights; it doesn't come with support.
