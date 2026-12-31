@@ -57,6 +57,7 @@ let package = Package(
 		.testTarget(
 			name: "LocalizedGeneratorTests",
 			dependencies: [
+				"Localized",
 				"LocalizedGenerator",
 			],
 		),
