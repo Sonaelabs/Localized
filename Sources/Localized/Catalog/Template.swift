@@ -58,9 +58,10 @@ struct Template: Decodable, Sendable {
 			return
 		}
 
-		let characters = Array(text)
+		// A `Character` can combine the end of a placeholder with a joiner or combining mark after it.
+		let scalars = Array(text.unicodeScalars)
 		var segments: [Segment] = []
-		var literal = ""
+		var literal = String.UnicodeScalarView()
 		var index = 0
 
 		/// A decoding error at `value`, naming the template.
@@ -87,16 +88,16 @@ struct Template: Decodable, Sendable {
 
 		func flushLiteral() {
 			if !literal.isEmpty {
-				segments.append(.literal(literal))
-				literal = ""
+				segments.append(.literal(String(literal)))
+				literal = String.UnicodeScalarView()
 			}
 		}
 
-		while index < characters.count {
-			let character = characters[index]
+		while index < scalars.count {
+			let scalar = scalars[index]
 
-			guard character == "%" else {
-				literal.append(character)
+			guard scalar == "%" else {
+				literal.append(scalar)
 				index += 1
 				continue
 			}
@@ -105,14 +106,14 @@ struct Template: Decodable, Sendable {
 			index += 1
 
 			// %% → literal percent sign
-			if Self.matches("%", in: characters, at: index) {
+			if Self.matches("%", in: scalars, at: index) {
 				literal.append("%")
 				index += 1
 				continue
 			}
 
 			// %arg → the substituted integer
-			if Self.matches("arg", in: characters, at: index) {
+			if Self.matches("arg", in: scalars, at: index) {
 				flushLiteral()
 				segments.append(.argument)
 				index += 3
@@ -122,8 +123,8 @@ struct Template: Decodable, Sendable {
 			// Optional position: %n$…
 			var position: Int? = nil
 			let digitsStart = index
-			let digits = Self.readNumber(characters, &index)
-			if let digits, Self.matches("$", in: characters, at: index) {
+			let digits = Self.readNumber(scalars, &index)
+			if let digits, Self.matches("$", in: scalars, at: index) {
 				guard digits > 0 else {
 					throw corrupted("Malformed placeholder at offset \(start)")
 				}
@@ -135,27 +136,27 @@ struct Template: Decodable, Sendable {
 
 			// Optional name: %(name)… or %n$(name)…
 			var name: String? = nil
-			if Self.matches("(", in: characters, at: index) {
+			if Self.matches("(", in: scalars, at: index) {
 				let nameStart = index + 1
 				var nameEnd = nameStart
-				while nameEnd < characters.count, characters[nameEnd] != ")" {
+				while nameEnd < scalars.count, scalars[nameEnd] != ")" {
 					nameEnd += 1
 				}
-				guard nameEnd < characters.count, Self.isName(characters[nameStart..<nameEnd]) else {
+				guard nameEnd < scalars.count, Self.isName(scalars[nameStart..<nameEnd]) else {
 					throw corrupted("Malformed placeholder name at offset \(start)")
 				}
-				name = String(characters[nameStart..<nameEnd])
+				name = Self.string(scalars[nameStart..<nameEnd])
 				index = nameEnd + 1
 			}
 
-			if Self.matches("@", in: characters, at: index) {
+			if Self.matches("@", in: scalars, at: index) {
 				flushLiteral()
 				segments.append(.string(index: argumentIndex(for: position), name: name))
 				index += 1
 				continue
 			}
 
-			if Self.matches("lld", in: characters, at: index) {
+			if Self.matches("lld", in: scalars, at: index) {
 				flushLiteral()
 				segments.append(.integer(index: argumentIndex(for: position), name: name))
 				index += 3
@@ -163,16 +164,16 @@ struct Template: Decodable, Sendable {
 			}
 
 			// %#@name@ (already named, so `%(name)#@…@` is rejected)
-			if name == nil, Self.matches("#@", in: characters, at: index) {
+			if name == nil, Self.matches("#@", in: scalars, at: index) {
 				index += 2
 				let nameStart = index
-				while index < characters.count, characters[index] != "@" {
+				while index < scalars.count, scalars[index] != "@" {
 					index += 1
 				}
-				guard index < characters.count, index > nameStart else {
+				guard index < scalars.count, index > nameStart else {
 					throw corrupted("Unterminated substitution at offset \(start)")
 				}
-				let name = String(characters[nameStart..<index])
+				let name = Self.string(scalars[nameStart..<index])
 				index += 1
 
 				flushLiteral()
@@ -195,23 +196,28 @@ struct Template: Decodable, Sendable {
 		self.segments = segments
 	}
 
-	/// Whether `characters` contains `token` starting at `index`.
-	private static func matches(_ token: String, in characters: [Character], at index: Int) -> Bool {
-		characters[index...].starts(with: token)
+	/// Whether `scalars` contains `token` starting at `index`.
+	private static func matches(_ token: String, in scalars: [Unicode.Scalar], at index: Int) -> Bool {
+		scalars[index...].starts(with: token.unicodeScalars)
+	}
+
+	/// The text of `scalars`.
+	private static func string(_ scalars: ArraySlice<Unicode.Scalar>) -> String {
+		String(String.UnicodeScalarView(scalars))
 	}
 
 	/// Whether `name` is a valid placeholder name: ASCII letters, digits and `_`, not starting with a digit.
-	private static func isName(_ name: ArraySlice<Character>) -> Bool {
-		guard let first = name.first, first.isASCII, first.isLetter || first == "_" else {
+	private static func isName(_ name: ArraySlice<Unicode.Scalar>) -> Bool {
+		guard let first = name.first, first.isASCII, first.properties.isAlphabetic || first == "_" else {
 			return false
 		}
-		return name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
+		return name.allSatisfy { $0.isASCII && ($0.properties.isAlphabetic || $0.properties.numericType != nil || $0 == "_") }
 	}
 
 	/// Reads ASCII digits, advancing `index`; `nil` if there are none or the number doesn't fit an `Int`.
-	private static func readNumber(_ characters: [Character], _ index: inout Int) -> Int? {
+	private static func readNumber(_ scalars: [Unicode.Scalar], _ index: inout Int) -> Int? {
 		var value: Int? = nil
-		while index < characters.count, characters[index].isASCII, let digit = characters[index].wholeNumberValue {
+		while index < scalars.count, scalars[index].isASCII, let digit = Character(scalars[index]).wholeNumberValue {
 			let (shifted, shiftOverflow) = (value ?? 0).multipliedReportingOverflow(by: 10)
 			let (sum, addOverflow) = shifted.addingReportingOverflow(digit)
 			guard !shiftOverflow, !addOverflow else {

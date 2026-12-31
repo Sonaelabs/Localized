@@ -7,7 +7,10 @@ extension String {
 
 	/// The text as a Swift name, derived like Xcode does: `loginTitle` for `login.title`.
 	var camelCased: String {
-		let text = replacing(/%(?:\d+\$)?(?:\(\w+\))?(?:@|lld|#@\w+@|%)/, with: " ")
+		// Scalars, because a joiner after a placeholder would combine with its last character.
+		// `\w` then leaves out the marks and joiners inside substitution names, so they are listed.
+		let placeholder = /%(?:\d+\$)?(?:\(\w+\))?(?:@|lld|#@[\w\p{M}\u{200C}\u{200D}]+@|%)/.matchingSemantics(.unicodeScalar)
+		let text = replacing(placeholder, with: " ")
 		let name = text.words.map { ($0.isAcronym ? $0.lowercased() : $0).capitalizedFirst }.joined()
 
 		return text.hasPrefix("_") ? "_" + name : name.prefix(1).lowercased() + name.dropFirst()
