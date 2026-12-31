@@ -15,8 +15,16 @@ extension Catalog {
 		let names: [Locale.Language: String]
 
 		init(of catalog: Catalog) {
-			// If a catalog has both "pt" and "pt-BR", the shorter one wins.
-			names = Dictionary(catalog.languages.sorted().map { (Self.maximal(Locale.Language(identifier: $0)), $0) }) { first, _ in first }
+			// If a catalog has both "pt" and "pt-BR", the spelling of the source language wins, otherwise the
+			// first one in alphabetical order. That isn't always the shorter one: "zh-Hant" is before "zh-TW".
+			let languages = catalog.languages.sorted()
+			let source = languages.filter { $0 == catalog.sourceLanguage }
+			names = Dictionary((source + languages).map { (Self.maximal(Locale.Language(identifier: $0)), $0) }) { first, _ in first }
+		}
+
+		/// The spelling that the catalog uses for the same language as `name`: "pt" for "pt-BR", if it has both.
+		func spelling(of name: String) -> String? {
+			names[Self.maximal(Locale.Language(identifier: name))]
 		}
 
 		/// The names of the catalog's languages for a reader's language, best first.

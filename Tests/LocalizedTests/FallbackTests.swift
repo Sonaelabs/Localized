@@ -143,6 +143,13 @@ struct FallbackTests {
 		#expect(table.localize("k", locale: Locale(identifier: identifier)) == expected)
 	}
 
+	@Test("The spelling of the source language wins", arguments: ["en", "en-US", "en-CA", "en-GB", "fr"])
+	func sourceSpelling(identifier: String) throws {
+		let table = try table(source: "en-US", languages: ["en", "en-US"])
+
+		#expect(table.localize("k", locale: Locale(identifier: identifier)) == "en-US")
+	}
+
 	@Test("Other regions, other scripts and unknown languages use the source language", arguments: [
 		"en-US", "en", "es-ES", "pt-BR", "zh-CN", "sr-RS", "fr", "und", "", "xx",
 	])

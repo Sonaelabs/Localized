@@ -74,6 +74,18 @@ struct ProblemTests {
 		])
 	}
 
+	@Test("Returns texts in a spelling that isn't used", arguments: [("pt", "pt-BR"), ("zh-Hant", "zh-TW")])
+	func ignoredSpelling(used: String, ignored: String) throws {
+		#expect(try problems([
+			"a": entry(["en": Fixture.plain("A"), used: Fixture.plain("A"), ignored: Fixture.plain("A")]),
+			"b": entry(["en": Fixture.plain("B"), ignored: Fixture.plain("B")]),
+		]) == [
+			"'a' (\(ignored)): The translation is ignored, because the catalog also has \(used)",
+			"'b' (\(ignored)): The translation is ignored, because the catalog also has \(used)",
+			"'b' (\(used)): The translation is missing",
+		])
+	}
+
 	@Test("Languages that no key has aren't a problem")
 	func someLanguages() throws {
 		#expect(try problems([

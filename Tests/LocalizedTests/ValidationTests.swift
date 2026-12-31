@@ -152,6 +152,34 @@ struct ValidationTests {
 		])
 	}
 
+	// MARK: Spellings
+
+	@Test("Empty texts in a spelling that isn't used aren't reported")
+	func emptyIgnoredSpelling() throws {
+		#expect(try issues(["en": Fixture.plain("x"), "pt": Fixture.plain("x"), "pt-BR": Fixture.plain("")]).isEmpty)
+	}
+
+	@Test("Different languages aren't spellings of the same one", arguments: [("pt-BR", "pt-PT"), ("zh-Hans", "zh-Hant"), ("es", "es-419")])
+	func differentLanguages(first: String, second: String) throws {
+		#expect(try issues(["en": Fixture.plain("x"), first: Fixture.plain("x"), second: Fixture.plain("x")]).isEmpty)
+	}
+
+	@Test("Keys without source text don't report ignored texts")
+	func ignoredWithoutSource() throws {
+		#expect(try issues(["pt": Fixture.plain("x"), "pt-BR": Fixture.plain("x")]).isEmpty)
+	}
+
+	@Test("The spelling of the source language is used")
+	func ignoredSourceSpelling() throws {
+		let catalog = try Fixture.catalog(source: "en-US", ["k": ["en-US": Fixture.plain("x"), "en": Fixture.plain("x")]])
+
+		#expect(catalog.problems.map(\.description) == [
+			"'k' (en): The translation is ignored, because the catalog also has en-US",
+		])
+	}
+
+	// MARK: All issues
+
 	@Test("Only swapped names are errors")
 	func severity() throws {
 		let catalog = try Fixture.catalog([
