@@ -6,7 +6,7 @@
 import Foundation
 import Localized
 
-/// Writes the Swift file for a catalog, and prints what's wrong in the catalog as warnings.
+/// Writes the Swift file for a catalog, and prints what's wrong in the catalog.
 ///
 /// The build tool plugin runs it with the paths of the catalog and of the Swift file.
 @main
@@ -30,7 +30,7 @@ struct Command {
 		}
 	}
 
-	private static func generate(from input: URL, to output: URL) throws {
+	static func generate(from input: URL, to output: URL) throws {
 		let data = try Data(contentsOf: input)
 
 		let path = input.path(percentEncoded: false)
@@ -42,8 +42,12 @@ struct Command {
 			let catalog = try decoder.decode(Catalog.self, from: data)
 			let generator = Generator(name: namedPath.lastPathComponent, catalog: catalog)
 
-			let warnings = diagnostics.warnings(for: catalog)
-			warnings.forEach { print($0) }
+			let messages = diagnostics.messages(for: catalog)
+			messages.forEach { print($0) }
+
+			if catalog.problems.contains(where: { $0.severity == .error }) {
+				exit(1)
+			}
 
 			try generator.code.write(to: output, atomically: false, encoding: .utf8)
 

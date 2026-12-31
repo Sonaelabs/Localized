@@ -111,6 +111,61 @@ struct ValidationTests {
 		])
 	}
 
+	@Test("Reports names that belong to another argument in the source language")
+	func swappedNames() throws {
+		let errors = [
+			"'k' (de): Argument 1 is called 'room', but 'room' is argument 2 in en",
+			"'k' (de): Argument 2 is called 'guest', but 'guest' is argument 1 in en",
+		]
+
+		#expect(try issues(["en": Fixture.plain("%(guest)@ booked %(room)@"), "de": Fixture.plain("%(room)@: %(guest)@")]) == errors)
+		// The types are wrong too, but only because of the names.
+		#expect(try issues(["en": Fixture.plain("%(guest)@ booked %(room)lld"), "de": Fixture.plain("%(room)lld: %(guest)@")]) == errors)
+	}
+
+	@Test("Names are only an error if they belong to another argument", arguments: [
+		"%2$(room)@: %1$(guest)@",
+		"%(guest)@: %(room)@",
+		"%(gast)@: %(raum)@",
+		"%@: %@",
+		"%2$(room)@",
+	])
+	func validNames(translation: String) throws {
+		#expect(try issues(["en": Fixture.plain("%(guest)@ booked %(room)@"), "de": Fixture.plain(translation)]).isEmpty)
+	}
+
+	@Test("Reports a name that a translation repeats without a position")
+	func repeatedName() throws {
+		#expect(try issues(["en": Fixture.plain("%(guest)@ booked %(room)@"), "de": Fixture.plain("%(guest)@, %(room)@, %(guest)@")]) == [
+			"'k' (de): Argument 3 is called 'guest', but 'guest' is argument 1 in en",
+		])
+	}
+
+	@Test("Reports names that are only swapped in one plural variant")
+	func swappedInVariant() throws {
+		#expect(try issues([
+			"en": Fixture.plural([.one: "%(guest)@, %(room)@: %(count)lld", .other: "%(guest)@, %(room)@: %(count)lld"]),
+			"de": Fixture.plural([.one: "%(guest)@, %(room)@: %(count)lld", .other: "%(room)@, %(guest)@: %(count)lld"]),
+		]) == [
+			"'k' (de): Argument 1 is called 'room', but 'room' is argument 2 in en",
+			"'k' (de): Argument 2 is called 'guest', but 'guest' is argument 1 in en",
+		])
+	}
+
+	@Test("Only swapped names are errors")
+	func severity() throws {
+		let catalog = try Fixture.catalog([
+			"a": ["en": Fixture.plain("%(guest)@ booked %(room)@"), "de": Fixture.plain("%(room)@: %(guest)@ %@")],
+			"b": ["en": Fixture.plain("%arg"), "de": Fixture.plain("x")],
+			"c": ["en": Fixture.plain("%@"), "de": Fixture.plain("%lld"), "ja": Fixture.plain("")],
+		])
+
+		#expect(catalog.problems.map { "\($0.key) \($0.language) \($0.severity)" } == [
+			"a de error", "a de error", "a de warning", "b en warning", "c de warning",
+			"a ja warning", "b ja warning", "c ja warning",
+		])
+	}
+
 	@Test("Reports every issue, sorted by key and language")
 	func sorted() throws {
 		let catalog = try Fixture.catalog([

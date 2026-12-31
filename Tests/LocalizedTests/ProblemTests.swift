@@ -64,6 +64,16 @@ struct ProblemTests {
 		])
 	}
 
+	@Test("Returns swapped names like the warnings")
+	func swappedNames() throws {
+		#expect(try problems([
+			"summary": entry(["en": Fixture.plain("%(guest)@ booked %(room)@"), "de": Fixture.plain("%(room)@: %(guest)@")]),
+		]) == [
+			"'summary' (de): Argument 1 is called 'room', but 'room' is argument 2 in en",
+			"'summary' (de): Argument 2 is called 'guest', but 'guest' is argument 1 in en",
+		])
+	}
+
 	@Test("Languages that no key has aren't a problem")
 	func someLanguages() throws {
 		#expect(try problems([

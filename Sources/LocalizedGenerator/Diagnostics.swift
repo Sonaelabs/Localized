@@ -12,15 +12,15 @@ struct Diagnostics {
 	let path: String
 	let data: Data
 
-	/// A warning for each mistake and each missing text.
-	func warnings(for catalog: Catalog) -> [String] {
+	/// A warning or error for each mistake and each missing text.
+	func messages(for catalog: Catalog) -> [String] {
 		let problems = catalog.problems
 		guard !problems.isEmpty else {
 			return []
 		}
 
 		let lines = Lines(of: data)
-		return problems.map { "\(path):\(lines.line(key: $0.key, language: $0.language)): warning: \($0)" }
+		return problems.map { "\(path):\(lines.line(key: $0.key, language: $0.language)): \($0.severity.rawValue): \($0)" }
 	}
 
 	/// The message for an error while decoding the catalog.
