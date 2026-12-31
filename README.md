@@ -123,6 +123,7 @@ These are the most common ones:
 |---|---|
 | The source text is missing / empty | No code is generated for the key. |
 | The translation is missing / empty | Neither the language nor one of its parents has the text. Readers get the source language. |
+| The translation is ignored, because the catalog also has pt | The catalog has two spellings of the same language, such as `pt` and `pt-BR`. Readers never see this text. |
 | The plural variant 'few' is missing | The language needs this variant. Readers get `other`. |
 | The plural variant 'few' is empty | Readers see an empty text. |
 | Argument 2 is skipped, so its type is unknown | The source text uses `%1$@` and `%3$@`, but not argument 2. No code is generated for the key. |

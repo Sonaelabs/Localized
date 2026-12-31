@@ -38,11 +38,20 @@ extension Catalog {
 	/// Missing and empty texts aren't mistakes, see `missingTexts`. A translation may also reorder and
 	/// leave out arguments, but not add one, change its type or swap its name. Keys without text in the
 	/// source language aren't checked.
+	///
+	/// If the catalog has two spellings of a language, such as "pt" and "pt-BR", each text in the one
+	/// that isn't used is a mistake.
 	package var issues: [Issue] {
-		strings.sorted { $0.key < $1.key }.flatMap { issues(of: $0.value, key: $0.key) }
+		let languages = Languages(of: self)
+		let spellings = self.languages.reduce(into: [:]) { spellings, language in
+			spellings[language] = languages.spelling(of: language)
+		}
+
+		return strings.sorted { $0.key < $1.key }.flatMap { issues(of: $0.value, key: $0.key, spellings: spellings) }
 	}
 
-	private func issues(of entry: Entry, key: String) -> [Issue] {
+	/// - Parameter spellings: The spelling that tables use for each language of the catalog.
+	private func issues(of entry: Entry, key: String, spellings: [String: String]) -> [Issue] {
 		guard let source = entry.localizations?[sourceLanguage], !source.isEmpty else {
 			return []
 		}
@@ -67,6 +76,10 @@ extension Catalog {
 				// Translations may leave out arguments. An undefined substitution also leaves a gap, but is
 				// already reported.
 				reasons.append("Argument \(skipped + 1) is skipped, so its type is unknown")
+			}
+
+			if let used = spellings[language], used != language {
+				reasons.append("The translation is ignored, because the catalog also has \(used)")
 			}
 
 			return errors.map { Issue(key: key, language: language, severity: .error, reason: $0) }
