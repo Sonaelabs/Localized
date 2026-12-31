@@ -130,6 +130,7 @@ These are the most common ones:
 | Argument 2 doesn't exist in en | The translation uses an argument that the source text doesn't have. Same consequence. |
 
 - A translation is expected in every language that the catalog contains, except for keys marked "Don't translate".
+- Keys marked "Don't translate" still need a text in the source language.
 - Warnings never stop the build. They only appear when a catalog changed or in a clean build, such as on CI.
 - On Linux, SwiftPM adds a warning of its own for each catalog, which you can ignore: "no rule to process file … of type 'text.json.xcstrings'".
 - Swapped names are an error and stop the build, because readers would see the values in the wrong places. If the source text is `%(guest)@ booked %(room)@`, a translation that starts with the room needs positions: `%2$(room)@: %1$(guest)@`. Names that the source text doesn't have are allowed.

@@ -28,10 +28,13 @@ enum Fixture {
 	}
 
 	/// A catalog from its `strings` as JSON: `{ "key": { "language": <localization> } }`.
-	static func catalog(source: String = "en", _ strings: [String: [String: String]]) throws -> Catalog {
+	///
+	/// - Parameter untranslatable: The keys marked "Don't translate".
+	static func catalog(source: String = "en", untranslatable: Set<String> = [], _ strings: [String: [String: String]]) throws -> Catalog {
 		let entries = strings.map { key, localizations in
 			let localizations = localizations.map { #""\#($0)": \#($1)"# }.joined(separator: ", ")
-			return #""\#(key)": { "localizations": { \#(localizations) } }"#
+			let mark = untranslatable.contains(key) ? #""shouldTranslate": false, "# : ""
+			return #""\#(key)": { \#(mark)"localizations": { \#(localizations) } }"#
 		}
 		let json = #"{ "sourceLanguage": "\#(source)", "version": "1.0", "strings": { \#(entries.joined(separator: ", ")) } }"#
 		return try JSONDecoder().decode(Catalog.self, from: Data(json.utf8))

@@ -90,6 +90,14 @@ struct ProblemTests {
 		]).isEmpty)
 	}
 
+	@Test("Keys marked \"Don't translate\" need a source text")
+	func untranslatableWithoutSource() throws {
+		#expect(try problems([
+			"Sonae": #"{ "shouldTranslate": false }"#,
+			"greeting": entry(["en": Fixture.plain("Hello"), "de": Fixture.plain("Hallo")]),
+		]) == ["'Sonae' (en): The source text is missing"])
+	}
+
 	@Test("The state of a text doesn't matter")
 	func needsReview() throws {
 		#expect(try problems([
