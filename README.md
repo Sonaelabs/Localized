@@ -126,11 +126,13 @@ These are the most common ones:
 | The translation is ignored, because the catalog also has pt | The catalog has two spellings of the same language, such as `pt` and `pt-BR`. Readers never see this text. |
 | The plural variant 'few' is missing | The language needs this variant. Readers get `other`. |
 | The plural variant 'few' is empty | Readers see an empty text. |
+| Argument 1 has plural variants in en, but not in de | The translation is a single text for every number, such as `%lld Räume`. Readers can see the wrong form, such as "1 Räume". |
 | Argument 2 is skipped, so its type is unknown | The source text uses `%1$@` and `%3$@`, but not argument 2. No code is generated for the key. |
 | Argument 1 is a string, but an integer in en | The translation uses a different type than the source text. Debug builds stop when they show it, release builds show a gap or 0. |
 | Argument 2 doesn't exist in en | The translation uses an argument that the source text doesn't have. Same consequence. |
 
 - A translation is expected in every language that the catalog contains, except for keys marked "Don't translate".
+- If a single text is intended for every number, such as `Räume: %lld`, give the translation plural variants with the same text in each.
 - Keys marked "Don't translate" still need a text in the source language.
 - Warnings never stop the build. They only appear when a catalog changed or in a clean build, such as on CI.
 - On Linux, SwiftPM adds a warning of its own for each catalog, which you can ignore: "no rule to process file … of type 'text.json.xcstrings'".

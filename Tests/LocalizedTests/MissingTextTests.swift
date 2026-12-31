@@ -141,6 +141,96 @@ struct MissingTextTests {
 		])
 	}
 
+	// MARK: Single texts for plurals
+
+	private let rooms = Fixture.plural([.one: "%lld room", .other: "%lld rooms"])
+
+	/// The JSON of a text about rooms and guests with a substitution for each.
+	private func roomsAndGuests(_ value: String) -> String {
+		func substitution(_ argNum: Int) -> String {
+			let variants = #""one": \#(Fixture.plain("%arg x")), "other": \#(Fixture.plain("%arg y"))"#
+			return #"{ "argNum": \#(argNum), "formatSpecifier": "lld", "variations": { "plural": { \#(variants) } } }"#
+		}
+		return #"{ "stringUnit": { "value": "\#(value)" }, "substitutions": { "rooms": \#(substitution(1)), "guests": \#(substitution(2)) } }"#
+	}
+
+	@Test("Reports a single text once if the source text has plural variants", arguments: [
+		("de", "%lld Räume"), ("de", "Räume: %lld"), ("de", "%(rooms)lld Räume"), ("pl", "%lld pokoi"), ("en-GB", "%lld rooms"),
+	])
+	func singleText(language: String, text: String) throws {
+		#expect(try missing(["en": rooms, language: Fixture.plain(text)]) == [
+			"'k' (\(language)): Argument 1 has plural variants in en, but not in \(language)",
+		])
+	}
+
+	@Test("The same text in each variant isn't reported")
+	func sameVariants() throws {
+		#expect(try missing(["en": rooms, "de": Fixture.plural([.one: "Räume: %lld", .other: "Räume: %lld"])]).isEmpty)
+	}
+
+	@Test("Variants without the ones a language needs are only reported as missing")
+	func onlyOther() throws {
+		#expect(try missing(["en": rooms, "de": Fixture.plural([.other: "%lld Räume"])]) == [
+			"'k' (de): The plural variant 'one' is missing",
+		])
+	}
+
+	@Test("Reports a single text for a substitution")
+	func singleTextForSubstitution() throws {
+		let source = Fixture.substituted("%2$@: %1$#@rooms@", name: "rooms", [.one: "%arg room", .other: "%arg rooms"])
+
+		#expect(try missing(["en": source, "de": Fixture.plain("%2$@: %1$lld Räume")]) == [
+			"'k' (de): Argument 1 has plural variants in en, but not in de",
+		])
+		#expect(try missing(["en": source, "de": Fixture.plural([.one: "%1$lld Raum: %2$@", .other: "%1$lld Räume: %2$@"])]).isEmpty)
+	}
+
+	@Test("Reports each number without variants", arguments: [
+		("%#@rooms@, %#@guests@", []),
+		("%#@rooms@, %lld Gäste", [2]),
+		("%lld Räume, %#@guests@", [1]),
+		("%2$lld Gäste, %1$lld Räume", [1, 2]),
+		("%#@rooms@", []),
+	])
+	func severalNumbers(text: String, reported: [Int]) throws {
+		#expect(try missing(["en": roomsAndGuests("%#@rooms@, %#@guests@"), "de": roomsAndGuests(text)]) == reported.map {
+			"'k' (de): Argument \($0) has plural variants in en, but not in de"
+		})
+	}
+
+	@Test("Reports a number that a translation shows in the variants of another one")
+	func numberInVariants() throws {
+		let translation = Fixture.plural([.one: "%1$lld Raum, %2$lld Gäste", .other: "%1$lld Räume, %2$lld Gäste"])
+
+		#expect(try missing(["en": roomsAndGuests("%#@rooms@, %#@guests@"), "de": translation]) == [
+			"'k' (de): Argument 2 has plural variants in en, but not in de",
+		])
+	}
+
+	@Test("Languages that need no variants can have a single text", arguments: ["ja", "zh-Hans", "tlh"])
+	func languageWithoutVariants(language: String) throws {
+		#expect(try missing(["en": rooms, language: Fixture.plain("%lld x")]).isEmpty)
+	}
+
+	@Test("Translations can leave out the number")
+	func withoutNumber() throws {
+		#expect(try missing(["en": rooms, "de": Fixture.plain("Räume")]).isEmpty)
+	}
+
+	@Test("Single texts of keys marked \"Don't translate\" aren't reported")
+	func untranslatableSingleText() throws {
+		#expect(try missing(untranslatable: true, ["en": rooms, "de": Fixture.plain("%lld Räume")]).isEmpty)
+	}
+
+	@Test("A number without variants in the source text needs none")
+	func sourceWithoutVariants() throws {
+		#expect(try missing(["en": Fixture.plain("Rooms: %lld"), "de": Fixture.plain("%lld Räume")]).isEmpty)
+		#expect(try missing([
+			"en": Fixture.plural([.one: "%lld room on floor %lld", .other: "%lld rooms on floor %lld"]),
+			"de": Fixture.plural([.one: "%lld Raum in Etage %lld", .other: "%lld Räume in Etage %lld"]),
+		]).isEmpty)
+	}
+
 	// MARK: Fixture
 
 	@Test("Reports the gaps of a catalog from Xcode, including keys marked \"Don't translate\"")
