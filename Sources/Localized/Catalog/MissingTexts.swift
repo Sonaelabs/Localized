@@ -7,8 +7,8 @@ import Foundation
 
 extension Catalog {
 
-	/// All missing and empty texts, sorted by key and language. For the code generator: tables use
-	/// the next language instead.
+	/// All missing and empty texts, sorted by key and language. Part of `problems`: tables use the
+	/// next language instead.
 	///
 	/// - A key without text in the source language is reported once, whatever other languages have.
 	/// - A translation isn't missing if a parent has it: `en-GB` uses the text of en.

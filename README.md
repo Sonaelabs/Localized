@@ -134,6 +134,29 @@ These are the most common ones:
 - On Linux, SwiftPM adds a warning of its own for each catalog, which you can ignore: "no rule to process file … of type 'text.json.xcstrings'".
 - A catalog that can't be read is an error. That includes placeholders other than `%@`, `%lld`, their named and positional forms, `%#@name@`, `%arg` and `%%`. For example, `%d` isn't supported.
 
+To make sure that a catalog is complete, check it in a test of the app:
+
+```swift
+import Localized
+import Testing
+@testable import App
+
+@Test func textsAreComplete() {
+    let problems = Table.problems(in: "Texts", bundle: .module)
+    #expect(problems.isEmpty)
+}
+```
+
+`problems` contains everything the build warns about, in the same order, but without file and line. If the German text of `greeting` is empty, it's:
+
+```swift
+["'greeting' (de): The translation is empty"]
+```
+
+- `.module` has to be the bundle of the target with the catalog. `@testable import` makes it available if the test target has no resources of its own.
+- A language that no key of the catalog has isn't a problem. If an app needs certain languages, it has to check that itself.
+- A catalog that is missing or can't be read stops the test.
+
 ## Plural rules
 
 Localized selects plural variants with CLDR's cardinal plural rules, for integers only. Fractions never select a variant: format them with Foundation and pass them as strings.

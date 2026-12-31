@@ -28,6 +28,12 @@ public struct Table: Sendable {
 	/// Loads a catalog that `Package.swift` declares with `.copy`. With `.process` or no rule, the build
 	/// compiles it on macOS, and the bundle doesn't have the original.
 	public init(name: String, bundle: Bundle) {
+		let catalog = Self.catalog(name: name, bundle: bundle)
+		self.init(name: name, catalog: catalog)
+	}
+
+	/// Stops the process if the catalog is missing or can't be read.
+	private static func catalog(name: String, bundle: Bundle) -> Catalog {
 		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
 			fatalError("String catalog '\(name).xcstrings' not found in \(bundle.bundlePath). Declare it with .copy in Package.swift.")
 		}
@@ -36,7 +42,7 @@ public struct Table: Sendable {
 			let decoder = JSONDecoder()
 			let data = try Data(contentsOf: url)
 
-			self.init(name: name, catalog: try decoder.decode(Catalog.self, from: data))
+			return try decoder.decode(Catalog.self, from: data)
 		} catch {
 			fatalError("String catalog '\(name).xcstrings' couldn't be loaded: \(error)")
 		}
@@ -86,6 +92,25 @@ public struct Table: Sendable {
 
 		// Not translated into the source language either. Reporting that is up to the code generator.
 		return key
+	}
+}
+
+// MARK: - Problems
+
+extension Table {
+
+	/// Everything the build warns about in a catalog, in the same order: mistakes, then missing texts.
+	/// For tests, so that an incomplete catalog can fail them. Empty if the catalog has no problems.
+	///
+	/// A translation is expected in every language that the catalog contains. A language that no key
+	/// has isn't a problem.
+	///
+	/// Like `init(name:bundle:)`, it stops if the catalog is missing or can't be read.
+	///
+	/// - Returns: One text per problem, such as `'greeting' (de): The translation is empty`.
+	public static func problems(in name: String, bundle: Bundle) -> [String] {
+		let catalog = catalog(name: name, bundle: bundle)
+		return catalog.problems.map(\.description)
 	}
 }
 
