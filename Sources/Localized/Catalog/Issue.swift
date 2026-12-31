@@ -16,8 +16,14 @@ extension Catalog {
 		}
 	}
 
-	/// All mistakes in the catalog, sorted by key and language. For the code generator: tables don't
-	/// check their catalog.
+	/// Everything that's wrong in the catalog: first the mistakes, then the missing texts. The code
+	/// generator prints them as warnings, and `Table.problems(in:bundle:)` returns them to tests.
+	package var problems: [Issue] {
+		issues + missingTexts
+	}
+
+	/// All mistakes in the catalog, sorted by key and language. Part of `problems`: tables don't check
+	/// their catalog when they localize.
 	///
 	/// Missing and empty texts aren't mistakes, see `missingTexts`. A translation may also reorder and
 	/// leave out arguments, but not add one or change its type. Keys without text in the source language
