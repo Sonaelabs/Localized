@@ -12,7 +12,7 @@ extension Catalog {
 	///
 	/// - A key without text in the source language is reported once, whatever other languages have.
 	/// - A translation isn't missing if a parent has it: `en-GB` uses the text of en.
-	/// - Keys marked "Don't translate" are never reported.
+	/// - The translations of keys marked "Don't translate" are never reported, only their source text.
 	package var missingTexts: [Issue] {
 		let languages = Languages(of: self)
 		let names = Set(languages.names.values).union([sourceLanguage]).sorted().map { name in
@@ -20,10 +20,6 @@ extension Catalog {
 		}
 
 		return strings.sorted { $0.key < $1.key }.flatMap { key, entry -> [Issue] in
-			guard entry.shouldTranslate != false else {
-				return []
-			}
-
 			let localizations = entry.localizations ?? [:]
 			func hasText(_ language: String) -> Bool {
 				localizations[language]?.isEmpty == false
@@ -32,6 +28,10 @@ extension Catalog {
 			guard hasText(sourceLanguage) else {
 				let problem = localizations[sourceLanguage] == nil ? "missing" : "empty"
 				return [Issue(key: key, language: sourceLanguage, severity: .warning, reason: "The source text is \(problem)")]
+			}
+
+			guard entry.shouldTranslate != false else {
+				return []
 			}
 
 			return names.flatMap { language, fallbacks -> [Issue] in

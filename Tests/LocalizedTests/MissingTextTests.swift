@@ -10,10 +10,13 @@ import Testing
 struct MissingTextTests {
 
 	/// The missing texts of key `k`. A second key with text in every language adds `languages` to the catalog.
-	private func missing(source: String = "en", languages: [String] = [], _ localizations: [String: String]) throws -> [String] {
+	///
+	/// - Parameter untranslatable: Whether `k` is marked "Don't translate".
+	private func missing(source: String = "en", languages: [String] = [], untranslatable: Bool = false, _ localizations: [String: String]) throws -> [String] {
 		let all = Set(languages + [source]).union(localizations.keys)
 		let complete = Dictionary(uniqueKeysWithValues: all.map { ($0, Fixture.plain("x")) })
-		return try Fixture.catalog(source: source, ["complete": complete, "k": localizations]).missingTexts.map(\.description)
+		let marked: Set = untranslatable ? ["k"] : []
+		return try Fixture.catalog(source: source, untranslatable: marked, ["complete": complete, "k": localizations]).missingTexts.map(\.description)
 	}
 
 	// MARK: Translations
@@ -93,6 +96,20 @@ struct MissingTextTests {
 		#expect(try missing(source: "en-GB", ["en": Fixture.plain("x")]) == ["'k' (en-GB): The source text is missing"])
 	}
 
+	// MARK: Don't translate
+
+	@Test("A key marked \"Don't translate\" without source text is reported once", arguments: [[], ["de", "fr"]])
+	func untranslatableWithoutSource(languages: [String]) throws {
+		#expect(try missing(languages: languages, untranslatable: true, [:]) == ["'k' (en): The source text is missing"])
+		#expect(try missing(languages: languages, untranslatable: true, ["en": Fixture.plain("")]) == ["'k' (en): The source text is empty"])
+	}
+
+	@Test("Only the source text of a key marked \"Don't translate\" is reported")
+	func untranslatableWithSource() throws {
+		#expect(try missing(languages: ["de", "fr"], untranslatable: true, ["en": Fixture.plain("Sonae")]).isEmpty)
+		#expect(try missing(languages: ["de"], untranslatable: true, ["en": Fixture.plural([.other: "%lld rooms"])]).isEmpty)
+	}
+
 	// MARK: Plurals
 
 	@Test("Reports the plural variants a language needs")
@@ -126,13 +143,13 @@ struct MissingTextTests {
 
 	// MARK: Fixture
 
-	@Test("Reports the gaps of a catalog from Xcode, without keys marked \"Don't translate\"")
+	@Test("Reports the gaps of a catalog from Xcode, including keys marked \"Don't translate\"")
 	func fixture() throws {
 		let catalog = try JSONDecoder().decode(Catalog.self, from: Fixture.data(for: "Test"))
 		let missing = catalog.missingTexts
 
 		#expect(catalog.strings["app.name"]?.shouldTranslate == false)
-		#expect(!missing.contains { $0.key == "app.name" })
+		#expect(missing.filter { $0.key == "app.name" }.map(\.description) == ["'app.name' (en): The source text is missing"])
 		#expect(missing.filter { $0.key == "Cancel" }.map(\.description) == ["'Cancel' (en): The source text is missing"])
 		#expect(missing.filter { $0.key == "booking.new" }.map(\.description) == [
 			"'booking.new' (de): The translation is empty",
