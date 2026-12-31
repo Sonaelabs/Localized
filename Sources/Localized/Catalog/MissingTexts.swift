@@ -13,7 +13,7 @@ extension Catalog {
 	/// - A key without text in the source language is reported once, whatever other languages have.
 	/// - A translation isn't missing if a parent has it: `en-GB` uses the text of en.
 	/// - The translations of keys marked "Don't translate" are never reported, only their source text.
-	package var missingTexts: [Issue] {
+	var missingTexts: [Issue] {
 		let languages = Languages(of: self)
 		let names = Set(languages.names.values).union([sourceLanguage]).sorted().map { name in
 			(name, languages.resolve(Locale.Language(identifier: name)))

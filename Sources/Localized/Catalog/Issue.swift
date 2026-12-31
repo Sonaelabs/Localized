@@ -41,7 +41,7 @@ extension Catalog {
 	///
 	/// If the catalog has two spellings of a language, such as "pt" and "pt-BR", each text in the one
 	/// that isn't used is a mistake.
-	package var issues: [Issue] {
+	var issues: [Issue] {
 		let languages = Languages(of: self)
 		let spellings = self.languages.reduce(into: [:]) { spellings, language in
 			spellings[language] = languages.spelling(of: language)
