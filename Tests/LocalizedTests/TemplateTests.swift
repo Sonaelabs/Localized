@@ -71,6 +71,41 @@ struct TemplateTests {
 		#expect(template.segments == [.literal("Größe: ½ Tag – „"), .string(index: 0), .literal("“")])
 	}
 
+	@Test("Accepts a zero-width non-joiner after a placeholder", arguments: [
+		("%@\u{200C}ها", [.string(index: 0), .literal("\u{200C}ها")]),
+		("%lld\u{200C}ها", [.integer(index: 0), .literal("\u{200C}ها")]),
+		("%1$@\u{200C}ها", [.string(index: 0), .literal("\u{200C}ها")]),
+		("%(name)@\u{200C}ها", [.string(index: 0, name: "name"), .literal("\u{200C}ها")]),
+		("%#@name@\u{200C}ها", [.substitution(name: "name"), .literal("\u{200C}ها")]),
+		("%arg\u{200C}ها", [.argument, .literal("\u{200C}ها")]),
+		("%%\u{200C}ها", [.literal("%\u{200C}ها")]),
+	] as [(String, [Template.Segment])])
+	func joiner(text: String, segments: [Template.Segment]) throws {
+		let template = try parse(text)
+
+		#expect(template.segments == segments)
+	}
+
+	@Test("Keeps the scalars of literal text", arguments: [
+		"👩‍👩‍👧 🇩🇪 👍🏽 1️⃣",
+		"e\u{301} \u{E9}",
+		"one\r\ntwo\nthree\r",
+	])
+	func scalars(text: String) throws {
+		let template = try parse("\(text)%@\(text)")
+
+		try #require(template.segments.count == 3)
+		#expect(template.segments[1] == .string(index: 0))
+		for segment in [template.segments[0], template.segments[2]] {
+			guard case let .literal(literal) = segment else {
+				Issue.record("\(segment) isn't a literal")
+				continue
+			}
+			// Strings are equal if they are canonically equivalent, so compare the scalars.
+			#expect(Array(literal.unicodeScalars) == Array(text.unicodeScalars))
+		}
+	}
+
 	// MARK: Rejected syntax
 
 	@Test("Rejects unsupported placeholders", arguments: [
@@ -142,6 +177,13 @@ struct TemplateTests {
 		let message = failure("Remove %d")
 
 		#expect(message?.contains("offset 7") == true, "\(message ?? "no error")")
+	}
+
+	@Test("Counts the offset in scalars")
+	func scalarOffset() {
+		let message = failure("e\u{301}\r\n%d")
+
+		#expect(message?.contains("offset 4") == true, "\(message ?? "no error")")
 	}
 
 	@Test("Names the template in the error")

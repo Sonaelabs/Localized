@@ -70,6 +70,27 @@ struct CamelCasedTests {
 		#expect(key.camelCased == name)
 	}
 
+	@Test("Placeholders before a zero-width non-joiner aren't part of the name", arguments: [
+		"%@",
+		"%lld",
+		"%1$@",
+		"%(name)@",
+		"%#@name@",
+		"%%",
+	])
+	func joiner(placeholder: String) {
+		#expect("list \(placeholder)\u{200C}ها".camelCased == "listها")
+	}
+
+	@Test("Substitution names can contain combining marks and joiners", arguments: [
+		"%#@gro\u{308}ße@",
+		"%#@می\u{200C}خواهم@",
+		"%#@क्\u{200D}ष@",
+	])
+	func substitutionName(placeholder: String) {
+		#expect("\(placeholder) rooms".camelCased == "rooms")
+	}
+
 	@Test("Other scripts are kept", arguments: [
 		("ÜBER.uns", "überUns"),
 		("école.Été", "écoleÉté"),
