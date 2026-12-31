@@ -17,7 +17,7 @@ Use a tagged version. Never track `main`.
 ```swift
 .package(
     url: "https://github.com/sonaelabs/localized.git",
-    .upToNextMinor(from: "0.1.0")
+    .upToNextMinor(from: "0.2.0")
 )
 ```
 
