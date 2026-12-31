@@ -7,6 +7,9 @@ import Foundation
 import Localized
 import Testing
 
+/// Has the same name as the package's `Table`: the generated code has to compile next to it.
+struct Table {}
+
 /// Uses the code that `LocalizedPlugin` generated for this target. If it didn't run, this doesn't compile.
 struct PluginTests {
 
