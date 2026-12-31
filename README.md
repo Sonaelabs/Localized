@@ -73,6 +73,19 @@ Locale(identifier: "de").withScope {
 
 If a text isn't translated, readers get the one from the parent language (`es-MX` → `es-419` → `es`), and then the one in the catalog's source language.
 
+### Loading catalogs at the start
+
+A catalog is loaded with its first text. To load it earlier, create a `Table` for it before the app accepts requests. This line is optional:
+
+```swift
+_ = Table(name: "Texts", bundle: .module)
+```
+
+- If the catalog is missing in the bundle or can't be read, the app stops at the start, and not when it uses the first text.
+- The first text is faster, because all catalogs share most of the work.
+- Each catalog needs its own line to be checked. The languages don't matter, because a table always loads all of them.
+- `.module` has to be the bundle of the target with the catalog.
+
 ### Preferred languages
 
 `AcceptLanguageParser` finds the languages an app supports in the `Accept-Language` header of a browser, best one first:
