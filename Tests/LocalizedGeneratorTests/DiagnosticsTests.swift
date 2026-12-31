@@ -14,7 +14,7 @@ struct DiagnosticsTests {
 	private func messages(_ json: String) throws -> [String] {
 		let diagnostics = Diagnostics(path: "/Texts.xcstrings", data: Data(json.utf8))
 		do {
-			return try diagnostics.warnings(for: JSONDecoder().decode(Catalog.self, from: diagnostics.data))
+			return try diagnostics.messages(for: JSONDecoder().decode(Catalog.self, from: diagnostics.data))
 		} catch let error as DecodingError {
 			return [diagnostics.message(for: error)]
 		}
@@ -44,6 +44,33 @@ struct DiagnosticsTests {
 			""") == [
 			"/Texts.xcstrings:6: warning: 'booking' (de): Argument 1 is an integer, but a string in en",
 			"/Texts.xcstrings:10: warning: 'login' (de): The translation is missing",
+		])
+	}
+
+	@Test("Swapped names are errors, next to the warnings")
+	func swappedNames() throws {
+		#expect(try messages("""
+			{
+			  "sourceLanguage" : "en",
+			  "strings" : {
+			    "login" : {
+			      "localizations" : {
+			        "de" : { "stringUnit" : { "value" : "" } },
+			        "en" : { "stringUnit" : { "value" : "Login" } }
+			      }
+			    },
+			    "summary" : {
+			      "localizations" : {
+			        "de" : { "stringUnit" : { "value" : "%(room)@: gebucht von %(guest)@" } },
+			        "en" : { "stringUnit" : { "value" : "%(guest)@ booked %(room)@" } }
+			      }
+			    }
+			  }
+			}
+			""") == [
+			"/Texts.xcstrings:12: error: 'summary' (de): Argument 1 is called 'room', but 'room' is argument 2 in en",
+			"/Texts.xcstrings:12: error: 'summary' (de): Argument 2 is called 'guest', but 'guest' is argument 1 in en",
+			"/Texts.xcstrings:6: warning: 'login' (de): The translation is empty",
 		])
 	}
 

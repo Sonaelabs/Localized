@@ -31,13 +31,13 @@ extension Catalog {
 
 			guard hasText(sourceLanguage) else {
 				let problem = localizations[sourceLanguage] == nil ? "missing" : "empty"
-				return [Issue(key: key, language: sourceLanguage, reason: "The source text is \(problem)")]
+				return [Issue(key: key, language: sourceLanguage, severity: .warning, reason: "The source text is \(problem)")]
 			}
 
 			return names.flatMap { language, fallbacks -> [Issue] in
 				if let localization = localizations[language], !localization.isEmpty {
 					let plural = Plural(language: Locale.Language(identifier: language))
-					return localization.missingVariants(plural: plural).map { Issue(key: key, language: language, reason: $0) }
+					return localization.missingVariants(plural: plural).map { Issue(key: key, language: language, severity: .warning, reason: $0) }
 				}
 
 				if fallbacks.contains(where: hasText) {
@@ -45,7 +45,7 @@ extension Catalog {
 				}
 
 				let problem = localizations[language] == nil ? "missing" : "empty"
-				return [Issue(key: key, language: language, reason: "The translation is \(problem)")]
+				return [Issue(key: key, language: language, severity: .warning, reason: "The translation is \(problem)")]
 			}
 		}
 	}

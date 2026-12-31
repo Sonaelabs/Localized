@@ -9,6 +9,9 @@ struct Signature {
 	/// The arguments by their 0-based index.
 	private(set) var parameters: [Int: Catalog.Parameter] = [:]
 
+	/// All names of each argument by its 0-based index. Plural variants can use different ones.
+	private(set) var names: [Int: [String]] = [:]
+
 	private(set) var problems: [String] = []
 
 	/// The 0-based index of the first argument that isn't used although a later one is: 1 for
@@ -76,6 +79,10 @@ struct Signature {
 	/// Several placeholders can use the same argument. The first name counts.
 	private mutating func add(_ kind: Catalog.Parameter.Kind, name: String?, at index: Int) {
 		let existing = parameters[index]
+
+		if let name, names[index]?.contains(name) != true {
+			names[index, default: []].append(name)
+		}
 
 		if let existing, existing.kind != kind {
 			report("Argument \(index + 1) is used as both a string and an integer")

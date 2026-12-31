@@ -99,7 +99,7 @@ public struct Table: Sendable {
 
 extension Table {
 
-	/// Everything the build warns about in a catalog, in the same order: mistakes, then missing texts.
+	/// Everything the build reports in a catalog that it can read, in the same order: mistakes, then missing texts.
 	/// For tests, so that an incomplete catalog can fail them. Empty if the catalog has no problems.
 	///
 	/// A translation is expected in every language that the catalog contains. A language that no key

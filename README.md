@@ -107,7 +107,7 @@ The comment of a key in the catalog becomes the doc comment of its property or m
 
 Names aren't checked. The compiler reports two keys with the same name, and names that Swift doesn't allow, such as `class` or `404`.
 
-Only the text in the source language decides which parameters there are. Translations can reorder them (`%2$@`) or leave them out.
+Only the text in the source language decides which parameters there are. Translations can reorder them (`%2$@`, `%2$(name)@`) or leave them out.
 
 ### Warnings
 
@@ -132,6 +132,7 @@ These are the most common ones:
 - A translation is expected in every language that the catalog contains, except for keys marked "Don't translate".
 - Warnings never stop the build. They only appear when a catalog changed or in a clean build, such as on CI.
 - On Linux, SwiftPM adds a warning of its own for each catalog, which you can ignore: "no rule to process file … of type 'text.json.xcstrings'".
+- Swapped names are an error and stop the build, because readers would see the values in the wrong places. If the source text is `%(guest)@ booked %(room)@`, a translation that starts with the room needs positions: `%2$(room)@: %1$(guest)@`. Names that the source text doesn't have are allowed.
 - A catalog that can't be read is an error. That includes placeholders other than `%@`, `%lld`, their named and positional forms, `%#@name@`, `%arg` and `%%`. For example, `%d` isn't supported.
 
 To make sure that a catalog is complete, check it in a test of the app:
@@ -147,7 +148,7 @@ import Testing
 }
 ```
 
-`problems` contains everything the build warns about, in the same order, but without file and line. If the German text of `greeting` is empty, it's:
+`problems` contains all warnings of the build and swapped names, in the same order, but without file and line. If the German text of `greeting` is empty, it's:
 
 ```swift
 ["'greeting' (de): The translation is empty"]
