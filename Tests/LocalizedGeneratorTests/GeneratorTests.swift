@@ -46,7 +46,7 @@ struct GeneratorTests {
 
 			extension String.localized {
 				enum myTexts {
-					private static let _table = Table(name: "my-texts", bundle: .module)
+					private static let _table = Localized.Table(name: "my-texts", bundle: .module)
 
 					/// 1: The booking.
 					/// 2: The studio.
@@ -66,7 +66,7 @@ struct GeneratorTests {
 	func noMembers() throws {
 		#expect(try generator([:]).code.hasSuffix("""
 				enum test {
-					private static let _table = Table(name: "Test", bundle: .module)
+					private static let _table = Localized.Table(name: "Test", bundle: .module)
 				}
 			}
 

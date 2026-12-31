@@ -34,7 +34,7 @@ struct Generator {
 
 			extension String.localized {
 				enum \(name.camelCased) {
-					private static let _table = Table(name: \(name.debugDescription), bundle: .module)
+					private static let _table = Localized.Table(name: \(name.debugDescription), bundle: .module)
 			\(members.map { lines in "\n" + lines.map { "\t\t\($0)\n" }.joined() }.joined())\
 				}
 			}
