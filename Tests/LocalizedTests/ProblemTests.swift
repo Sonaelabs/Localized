@@ -64,6 +64,13 @@ struct ProblemTests {
 		])
 	}
 
+	@Test("Returns single texts for plurals")
+	func singleText() throws {
+		#expect(try problems([
+			"rooms": entry(["en": Fixture.plural([.one: "%lld room", .other: "%lld rooms"]), "de": Fixture.plain("%lld Räume")]),
+		]) == ["'rooms' (de): Argument 1 has plural variants in en, but not in de"])
+	}
+
 	@Test("Returns swapped names like the warnings")
 	func swappedNames() throws {
 		#expect(try problems([

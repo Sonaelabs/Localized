@@ -12,6 +12,10 @@ struct Signature {
 	/// All names of each argument by its 0-based index. Plural variants can use different ones.
 	private(set) var names: [Int: [String]] = [:]
 
+	/// The 0-based indices of the integers that select plural variants, as the count of the text or of a
+	/// substitution.
+	private(set) var counts: Set<Int> = []
+
 	private(set) var problems: [String] = []
 
 	/// The 0-based index of the first argument that isn't used although a later one is: 1 for
@@ -28,10 +32,13 @@ struct Signature {
 			case .plural(let templates):
 				read(templates)
 
-				let hasInteger = templates[.other]?.segments.contains { segment in
-					if case .integer = segment { true } else { false }
-				}
-				if hasInteger != true {
+				// Tables use the first %lld in `other`, too.
+				let count = templates[.other]?.segments.lazy.compactMap { segment in
+					if case .integer(let index, _) = segment { index } else { nil }
+				}.first
+				if let count {
+					counts.insert(count)
+				} else {
 					report("The plural variant 'other' has no %lld, so nothing selects the variant")
 				}
 
@@ -66,6 +73,7 @@ struct Signature {
 						continue
 					}
 					add(.integer, name: name, at: substitution.argNum - 1)
+					counts.insert(substitution.argNum - 1)
 					read(substitution.templates, isSubstitution: true)
 
 				case .argument:
