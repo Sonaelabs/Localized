@@ -45,7 +45,7 @@ struct GeneratorTests {
 			import Localized
 
 			extension String.localized {
-				enum myTexts {
+				nonisolated enum myTexts {
 					private static let _table = Localized.Table(name: "my-texts", bundle: .module)
 
 					/// 1: The booking.
@@ -65,7 +65,7 @@ struct GeneratorTests {
 	@Test("Catalogs without texts have no members")
 	func noMembers() throws {
 		#expect(try generator([:]).code.hasSuffix("""
-				enum test {
+				nonisolated enum test {
 					private static let _table = Localized.Table(name: "Test", bundle: .module)
 				}
 			}
