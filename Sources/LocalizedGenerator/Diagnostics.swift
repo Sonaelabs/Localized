@@ -12,7 +12,6 @@ struct Diagnostics {
 	let path: String
 	let data: Data
 
-	/// A warning or error for each mistake and each missing text.
 	func messages(for catalog: Catalog) -> [String] {
 		let problems = catalog.problems
 		guard !problems.isEmpty else {
@@ -23,7 +22,6 @@ struct Diagnostics {
 		return problems.map { "\(path):\(lines.line(key: $0.key, language: $0.language)): \($0.severity.rawValue): \($0)" }
 	}
 
-	/// The message for an error while decoding the catalog.
 	func message(for error: DecodingError) -> String {
 		let context: DecodingError.Context? = switch error {
 			case .typeMismatch(_, let context), .valueNotFound(_, let context), .keyNotFound(_, let context), .dataCorrupted(let context): context

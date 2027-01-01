@@ -7,8 +7,6 @@ import Foundation
 import Localized
 
 /// Writes the Swift file for a catalog, and prints what's wrong in the catalog.
-///
-/// The build tool plugin runs it with the paths of the catalog and of the Swift file.
 @main
 struct Command {
 

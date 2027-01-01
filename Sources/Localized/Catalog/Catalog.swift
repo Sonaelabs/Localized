@@ -27,7 +27,6 @@ package struct Catalog: Decodable, Sendable {
 
 extension Catalog {
 
-	/// Every language any key is localized in.
 	var languages: Set<String> {
 		Set(strings.values.flatMap { $0.localizations.map { Array($0.keys) } ?? [] })
 	}
