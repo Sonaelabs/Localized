@@ -5,6 +5,10 @@
 
 /// A value inserted into a localized string.
 public enum Argument: Sendable {
+
+	/// A string replacing `%@`.
 	case string(String)
+
+	/// An integer replacing `%lld`.
 	case integer(Int)
 }
