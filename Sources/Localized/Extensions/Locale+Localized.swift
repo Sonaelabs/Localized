@@ -34,7 +34,7 @@ extension Locale {
 		try Self.$storage.withValue(self, operation: operation)
 	}
 
-	/// Runs `operation` with this locale as `Locale.scoped`, on the caller's executor.
+	/// Runs `operation` with this locale as `Locale.scoped`.
 	nonisolated(nonsending) public func withScope<Result>(_ operation: nonisolated(nonsending) () async throws -> Result) async rethrows -> Result {
 		try await Self.$storage.withValue(self, operation: operation)
 	}

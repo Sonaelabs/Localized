@@ -105,14 +105,12 @@ struct Template: Decodable, Sendable {
 			let start = index
 			index += 1
 
-			// %% → literal percent sign
 			if Self.matches("%", in: scalars, at: index) {
 				literal.append("%")
 				index += 1
 				continue
 			}
 
-			// %arg → the substituted integer
 			if Self.matches("arg", in: scalars, at: index) {
 				flushLiteral()
 				segments.append(.argument)
@@ -120,7 +118,6 @@ struct Template: Decodable, Sendable {
 				continue
 			}
 
-			// Optional position: %n$…
 			var position: Int? = nil
 			let digitsStart = index
 			let digits = Self.readNumber(scalars, &index)
@@ -134,7 +131,6 @@ struct Template: Decodable, Sendable {
 				index = digitsStart
 			}
 
-			// Optional name: %(name)… or %n$(name)…
 			var name: String? = nil
 			if Self.matches("(", in: scalars, at: index) {
 				let nameStart = index + 1
@@ -196,7 +192,6 @@ struct Template: Decodable, Sendable {
 		self.segments = segments
 	}
 
-	/// Whether `scalars` contains `token` starting at `index`.
 	private static func matches(_ token: String, in scalars: [Unicode.Scalar], at index: Int) -> Bool {
 		scalars[index...].starts(with: token.unicodeScalars)
 	}

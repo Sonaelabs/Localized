@@ -5,10 +5,8 @@
 
 import Foundation
 
-/// The plural rules of a language
 struct Plural: ExpressibleByArrayLiteral, Sendable {
 
-	/// A CLDR plural category.
 	enum Category: String, CaseIterable, Decodable, CodingKeyRepresentable, Sendable {
 
 		case zero
@@ -40,8 +38,6 @@ struct Plural: ExpressibleByArrayLiteral, Sendable {
 		self = plural
 	}
 
-	/// Selects the category for an integer.
-	///
 	/// CLDR rules use the absolute value: -1 selects like 1.
 	func category(for count: Int) -> Category {
 		let magnitude = Int(clamping: count.magnitude)
@@ -226,12 +222,15 @@ extension Plural {
 
 extension Plural {
 
-	/// Locales whose rules differ from their language's.
+	/// Locales whose rules differ from their language's. `pt-PT` is the only one, because CLDR's
+	/// plural-specific parent locales are empty.
+	///
+	/// Other regions use the rules of their language, such as `pt-AO` those of pt. But if `pt-AO` reads
+	/// pt-PT text, it uses the rules of pt-PT.
 	private static let exceptions: [Locale.Language: Plural] = [
 		.init(identifier: "pt-PT"): .romanceOne,
 	]
 
-	/// The plural rules of each CLDR language code.
 	private static let languages: [Locale.LanguageCode: Plural] = [
 		"af": .oneOther,
 		"ak": .hindi,

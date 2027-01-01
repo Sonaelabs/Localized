@@ -3,7 +3,6 @@
 // Released under the MIT License.
 //
 
-/// The arguments one localization reads.
 struct Signature {
 
 	/// The arguments by their 0-based index.

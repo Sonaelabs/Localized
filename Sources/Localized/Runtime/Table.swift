@@ -22,7 +22,6 @@ public struct Table: Sendable {
 	/// The names of the catalog's languages for each reader's language in `readers`, best first.
 	let languages: [Locale.Language: [String]]
 
-	/// The plural rules of each catalog language.
 	let plurals: [String: Plural]
 
 	/// Loads a catalog that `Package.swift` declares with `.copy`. With `.process` or no rule, the build
@@ -32,7 +31,6 @@ public struct Table: Sendable {
 		self.init(name: name, catalog: catalog)
 	}
 
-	/// Stops the process if the catalog is missing or can't be read.
 	private static func catalog(name: String, bundle: Bundle) -> Catalog {
 		guard let url = bundle.url(forResource: name, withExtension: "xcstrings") else {
 			fatalError("String catalog '\(name).xcstrings' not found in \(bundle.bundlePath). Declare it with .copy in Package.swift.")
@@ -118,7 +116,6 @@ extension Table {
 
 extension Table {
 
-	/// The names of the catalog's languages for a reader's language, best first.
 	private func languages(for reader: Locale.Language) -> [String] {
 		// Foundation doesn't list unusual combinations, such as "ja-DE". Resolving takes much longer.
 		languages[reader] ?? catalogLanguages.resolve(reader)

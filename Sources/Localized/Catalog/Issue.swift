@@ -27,13 +27,13 @@ extension Catalog {
 	}
 
 	/// Everything that's wrong in the catalog: first the mistakes, then the missing texts. The code
-	/// generator prints them, and `Table.problems(in:bundle:)` returns them to tests.
+	/// generator prints them, and `Table.problems(in:bundle:)` returns them to tests. Tables don't check
+	/// their catalog when they localize.
 	package var problems: [Issue] {
 		issues + missingTexts
 	}
 
-	/// All mistakes in the catalog, sorted by key and language. Part of `problems`: tables don't check
-	/// their catalog when they localize.
+	/// All mistakes in the catalog, sorted by key and language.
 	///
 	/// Missing and empty texts aren't mistakes, see `missingTexts`. A translation may also reorder and
 	/// leave out arguments, but not add one, change its type or swap its name. Keys without text in the

@@ -14,8 +14,6 @@ struct Generator {
 
 	let catalog: Catalog
 
-	/// The contents of the Swift file.
-	///
 	/// Keys without text in the source language or with a mistake in it are left out, see
 	/// `Catalog.parameters(of:)`. Everything else is up to the compiler, such as two keys with the same
 	/// name.
@@ -56,7 +54,6 @@ struct Generator {
 		}
 	}
 
-	/// A property for a key without parameters, otherwise a method.
 	private func member(for key: String) -> String? {
 		guard let parameters = catalog.parameters(of: key) else {
 			return nil
