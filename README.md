@@ -58,7 +58,6 @@ A catalog `Texts.xcstrings` with these English texts, translated into German:
 | `rooms` | `%lld room` / `%lld rooms` |
 
 ```swift
-import Foundation
 import Localized
 
 Locale(identifier: "de").withScope {
