@@ -8,8 +8,8 @@ import PackagePlugin
 
 /// Runs `LocalizedGenerator` for each string catalog of a target, but only when the catalog changed.
 ///
-/// The code for `Texts.xcstrings` is in `Texts.swift`. It loads the catalog from the target's bundle, so
-/// `Package.swift` has to declare each catalog: `.copy("Texts.xcstrings")`.
+/// The code for `Texts.xcstrings` is in `Texts.localized.swift`. It loads the catalog from the target's
+/// bundle, so `Package.swift` has to declare each catalog: `.copy("Texts.xcstrings")`.
 @main struct LocalizedPlugin: BuildToolPlugin {
 
 	func createBuildCommands(context: PluginContext, target: any Target) throws -> [Command] {
@@ -23,7 +23,7 @@ import PackagePlugin
 
 		return catalogs.map { catalog in
 			let name = catalog.deletingPathExtension().lastPathComponent
-			let output = context.pluginWorkDirectoryURL.appending(path: "\(name).swift")
+			let output = context.pluginWorkDirectoryURL.appending(path: "\(name).localized.swift")
 			let catalogsPath = catalog.path(percentEncoded: false)
 			let outputPath = output.path(percentEncoded: false)
 

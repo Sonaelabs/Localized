@@ -46,7 +46,6 @@ Add the plugin to the target, and declare each catalog with `.copy`:
 
 - **Use `.copy` with the path of the file.** With `.process` or no rule, the build compiles the catalog on macOS, and the app stops when it uses the first text. With the path of a folder, the plugin doesn't find the catalogs in it.
 - **Use `exclude` for catalogs that aren't ready.** SwiftPM treats every catalog in a target as a resource, so the plugin also generates code for those that aren't declared.
-- **Don't name a Swift file of the target like a catalog.** The code for `Texts.xcstrings` is in `Texts.swift`, and a target can't have two files with the same name.
 
 ### Example
 
