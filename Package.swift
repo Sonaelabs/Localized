@@ -74,6 +74,22 @@ let package = Package(
 				"LocalizedPlugin",
 			],
 		),
+
+		.testTarget(
+			name: "IsolationTests",
+			dependencies: [
+				"Localized",
+			],
+			resources: [
+				.copy("Isolation.xcstrings"),
+			],
+			swiftSettings: [
+				.defaultIsolation(MainActor.self),
+			],
+			plugins: [
+				"LocalizedPlugin",
+			],
+		),
 	],
 )
 
